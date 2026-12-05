@@ -136,3 +136,32 @@ test('Calendar: no agreed date means the MSMED event moves to day 16', () => {
   const ev = P.paymentEvents({ acceptedOn: new Date(2026, 9, 6), agreedDays: '', contract: 'C1' });
   assert.equal(ev[2].date.getDate(), 22); // 6 Oct + 16 days
 });
+
+const ids = l => l.steps.map(s => s.id);
+
+test('Ladder: a CPSE buyer gets every lever, fastest first, with the formal claim last', () => {
+  const l = P.ladder({ buyer: 'cpse', covered: true, daysSinceAcceptance: 60, msmedLate: true });
+  assert.deepEqual(ids(l), ['R0', 'L1', 'L3', 'L4', 'L5', 'L2']);
+  assert.deepEqual(l.steps.map(s => s.step), [1, 2, 3, 4, 5, 6]);
+  assert.equal(l.next, 'R0');
+  assert.deepEqual(l.notForBuyer, []);
+});
+
+test('Ladder: ticking steps moves "next" along; TReDS is optional so it is skipped', () => {
+  const base = { buyer: 'cpse', covered: true, daysSinceAcceptance: 60, msmedLate: true };
+  assert.equal(P.ladder({ ...base, done: ['R0'] }).next, 'L1');
+  assert.equal(P.ladder({ ...base, done: ['R0', 'L1', 'L3', 'L4'] }).next, 'L2');
+  assert.equal(P.ladder({ ...base, done: ['R0', 'L1', 'L3', 'L4', 'L2'] }).next, null);
+});
+
+test('Ladder: a government department gets three steps, and the rest are listed as not for this buyer', () => {
+  const l = P.ladder({ buyer: 'dept', covered: true, daysSinceAcceptance: 60, msmedLate: true });
+  assert.deepEqual(ids(l), ['R0', 'L1', 'L2']);
+  assert.deepEqual(l.notForBuyer, ['L3', 'L4', 'L5']);
+});
+
+test('Ladder: nothing to do before the GeM deadline', () => {
+  const l = P.ladder({ buyer: 'cpse', covered: true, daysSinceAcceptance: 5, msmedLate: false });
+  assert.equal(l.next, null);
+  assert.equal(l.steps[0].status, 'wait');
+});

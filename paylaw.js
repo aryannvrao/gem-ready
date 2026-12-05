@@ -176,6 +176,29 @@
   }
 
   /*
+   * The escalation ladder: every lever that applies to this buyer, fastest and cheapest first.
+   * The formal claim (L2) comes last because it is slow: 26 of 14,814 ODR cases resolved by 10 Mar 2026.
+   * input.done lists step ids the seller has ticked; next is the first usable step not yet done.
+   */
+  const LADDER_ORDER = ['R0', 'L1', 'L3', 'L4', 'L5', 'L2'];
+  const SPEED = { R0: 'Today, free', L1: 'Inside GeM, free', L3: 'Mentioned in your reminder', L4: 'Mentioned in your reminder', L5: 'Cash in days, at a discount', L2: 'Free, but slow' };
+  function ladder(input) {
+    const gemLate = gemClock(input && input.daysSinceAcceptance).late > 0;
+    const reminder = {
+      id: 'R0', label: 'Send the polite reminder (draft below)', status: gemLate ? 'now' : 'wait',
+      why: 'The fastest, cheapest step. It cites the GeM 10-day rule and starts your written record.', src: SOURCES.gemOM
+    };
+    const all = [reminder].concat(buyerLevers(input));
+    const notForBuyer = all.filter(s => s.status === 'na').map(s => s.id);
+    const done = new Set((input && input.done) || []);
+    const steps = all.filter(s => s.status !== 'na')
+      .sort((a, b) => LADDER_ORDER.indexOf(a.id) - LADDER_ORDER.indexOf(b.id))
+      .map((s, i) => Object.assign({}, s, { step: i + 1, speed: SPEED[s.id], done: done.has(s.id) }));
+    const next = steps.find(s => s.status === 'now' && !s.done);
+    return { steps, next: next ? next.id : null, notForBuyer };
+  }
+
+  /*
    * Calendar file (RFC 5545) so the deadlines land in the seller's phone calendar, with a 9 am alert.
    * UIDs are fixed per contract, so importing again updates the events instead of duplicating them.
    */
@@ -223,7 +246,7 @@
     return lines.map(fold).join('\r\n') + '\r\n';
   }
 
-  const PayLaw = { SOURCES, gemClock, msmedDueDays, msmedInterest, msmedClock, entitlement, buyerLevers, paymentEvents, ics };
+  const PayLaw = { SOURCES, gemClock, msmedDueDays, msmedInterest, msmedClock, entitlement, buyerLevers, ladder, paymentEvents, ics };
   if (typeof module === 'object' && module.exports) module.exports = PayLaw;
   else root.PayLaw = PayLaw;
 })(typeof self !== 'undefined' ? self : this);

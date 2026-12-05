@@ -66,7 +66,18 @@ A company or PSU buyer has legal duties that a government department does not. G
 | L4 Buyer's tax deduction deferred until paid, s.43B(h) | No | Yes | Yes | [Income-tax s.43B(h)](https://taxguru.in/income-tax/finance-ministry-clarifies-section-43bh-45-day-msme-payment-rule.html) |
 | L5 Sell the accepted invoice for cash on TReDS | No | Yes | Only if turnover > ₹250 crore | [MSME Ministry notification, Nov 2024](https://taxmann.com/post/blog/companies-with-turnover-above-rs-250-crore-must-get-onboarded-on-trade-receivables-discounting-platforms) |
 
-L2 to L4 need the seller to be micro or small. For a company buyer, the reminder letter politely mentions L3 and L4 once payment is past 45 days. The L4 reading that it does not reach government departments is ours; confirm it with a CA. The L3, L4 and L5 links are secondary summaries of the official orders.
+L2 to L4 need the seller to be micro or small.
+
+**The escalation ladder.** GeM-Ready puts these levers in order, fastest and cheapest first:
+
+1. polite reminder;
+2. GeM incident;
+3. Form MSME-1 mention;
+4. s.43B(h) mention;
+5. TReDS;
+6. Samadhaan/ODR claim.
+
+The seller ticks each step off and GeM-Ready highlights the next one. TReDS is optional, so it never becomes the step it highlights next. The formal claim comes last because the ODR portal had resolved 26 of 14,814 cases by 10 Mar 2026. For a company buyer, the reminder letter politely mentions L3 and L4 once payment is past 45 days. The L4 reading that it does not reach government departments is ours; confirm it with a CA. The L3, L4 and L5 links are secondary summaries of the official orders.
 
 **Open question for a CA or lawyer:** if GeM's 10-day term counts as the "agreed date" under s.15, MSMED interest runs from day 11, not day 46. The prototype shows both figures and uses the lower one by default.
 
@@ -76,9 +87,9 @@ L2 to L4 need the seller to be micro or small. For a company buyer, the reminder
 node --test
 ```
 
-33 tests, run on every push by GitHub Actions.
+37 tests, run on every push by GitHub Actions.
 
-- **Payment law** ([`tests/paylaw.test.js`](tests/paylaw.test.js), 21 tests): the payment maths is checked against the Ministry of Finance's own worked example. CRAC on the 1st and payment on the 20th must give 10 days of interest at 10/30 × 1% = 0.33%. The tests also cover the 45-day cap, the 15-day default, monthly compounding, the three claim checks, the buyer levers, and the calendar file (dates, CRLF lines, 75-octet folding, escaping).
+- **Payment law** ([`tests/paylaw.test.js`](tests/paylaw.test.js), 25 tests): the payment maths is checked against the Ministry of Finance's own worked example. CRAC on the 1st and payment on the 20th must give 10 days of interest at 10/30 × 1% = 0.33%. The tests also cover the 45-day cap, the 15-day default, monthly compounding, the three claim checks, the buyer levers, the escalation ladder order, and the calendar file (dates, CRLF lines, 75-octet folding, escaping).
 - **Bid rules** ([`tests/bidrules.test.js`](tests/bidrules.test.js), 12 tests): court-case regression tests. Each replays the facts of a real disqualification, so a change that would let a known failure slip through breaks the build.
 
 | Rule | Real case it is tested against | What must happen |

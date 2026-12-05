@@ -114,6 +114,8 @@ section.view h4{font-size:15px;margin:0}
 .otl{display:grid;margin:6px 0 8px}
 .orow{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) auto;gap:4px 14px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);font-size:15px}
 .orow time{font-weight:700;font-variant-numeric:tabular-nums}
+.orow.nextstep{background:var(--chkbg);border-radius:8px;padding-inline:8px}
+.tick{display:inline-flex;gap:6px;align-items:center;margin-left:6px;font-size:14px;white-space:nowrap}.tick input{width:20px;height:20px;accent-color:var(--em)}
 @media(max-width:600px){.otally{grid-template-columns:minmax(0,1fr)}.otally .tile{display:flex;align-items:baseline;gap:10px}}
 .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(18em,1fr));gap:16px;margin-top:8px}
 pre.draft{white-space:pre-wrap;font:14px/1.5 "Schibsted Grotesk",system-ui,sans-serif;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin:8px 0 10px}
@@ -207,8 +209,8 @@ footer{border-top:1px solid var(--line);padding-block:20px 32px;color:var(--mute
     <p><button class="btn ghost" type="button" id="o-ics">Add these deadlines to my phone calendar</button></p>
     <h3>Can you claim interest? Three checks</h3>
     <div class="otl" id="oent"></div>
-    <h3>Your levers against this buyer</h3>
-    <p class="legend">Which levers you have depends on who the buyer is. A company or PSU buyer has extra legal duties that a government department does not. Order matters: the formal route is slow, so the faster levers come first.</p>
+    <h3>Your escalation ladder: fastest first</h3>
+    <p class="legend">Which levers you have depends on who the buyer is. A company or PSU buyer has extra legal duties that a government department does not. Order matters: the formal route is slow, so the faster levers come first. Tick each step when you have done it.</p>
     <div class="otl" id="olev"></div>
     <h3>Interest estimate under the MSMED Act, 2006</h3>
     <div class="ctl" id="octl"></div>
@@ -235,7 +237,7 @@ footer{border-top:1px solid var(--line);padding-block:20px 32px;color:var(--mute
   </section>
   <div class="guard"><b>What GeM-Ready never does:</b> log in to or scrape the GeM portal, set or suggest a price, submit a bid, sign with a DSC, or contact a buyer or file a claim for the seller. Every flag needs the seller's review tick.</div>
 </main>
-<footer><div class="wrap">GeM-Ready, Team 5 Arsenal, Atria University BYOX Sprint. Prototype v2 (5 Dec 2026): two payment clocks (GeM's 10-day rule and the MSMED Act limit), a three-check test of whether you can claim interest at all, the levers you have against this particular buyer (GeM incident, Samadhaan, Form MSME-1, s.43B(h), TReDS), and a source for every number. 33 automated tests back it: the payment maths is checked against the Ministry of Finance's own worked example, and the bid rules are replayed against the facts of five real court cases. All sellers, bids and orders are fictional. Kannada and Hindi lines are draft translations for the team to verify before any user test.</div></footer>
+<footer><div class="wrap">GeM-Ready, Team 5 Arsenal, Atria University BYOX Sprint. Prototype v2 (5 Dec 2026): two payment clocks (GeM's 10-day rule and the MSMED Act limit), a three-check test of whether you can claim interest at all, the levers you have against this particular buyer (GeM incident, Samadhaan, Form MSME-1, s.43B(h), TReDS), and a source for every number. 37 automated tests back it: the payment maths is checked against the Ministry of Finance's own worked example, and the bid rules are replayed against the facts of five real court cases. All sellers, bids and orders are fictional. Kannada and Hindi lines are draft translations for the team to verify before any user test.</div></footer>
 <script src="paylaw.js"></script>
 <script src="bidrules.js"></script>
 <script>
@@ -305,7 +307,7 @@ function renderPacket(r){
  $('copy').onclick=async()=>{try{await navigator.clipboard.writeText(items.map((a,i)=>`${i+1}. ${a[0]}: ${a[1]}`).join('\n'));$('copylog').textContent='Copied.'}catch(e){$('copylog').textContent='Copy was blocked; select the list instead.'}};
 }
 const P=window.PayLaw;
-const O0={amt:1240000,acc:60,agreed:45,br:5.50,size:'small',activity:'manufacturer',before:true,buyer:'cpse',big:true};
+const O0={amt:1240000,acc:60,agreed:45,br:5.50,size:'small',activity:'manufacturer',before:true,buyer:'cpse',big:true,done:[]};
 const LST={now:['p-CHECK','Use now'],ready:['p-PASS','Available'],wait:['p-NA','Not yet'],na:['p-NA','Not for this buyer']};
 const BUYER={dept:'Sample government department, Bengaluru (fictional)',cpse:'Sample central PSU, Bengaluru (fictional)',company:'Sample state PSU, Bengaluru (fictional)'};let O={...O0},obuilt=false;
 const inr=n=>'₹'+Math.round(n).toLocaleString('en-IN');
@@ -320,6 +322,7 @@ function renderOrders(){
   $('o-reset').addEventListener('click',()=>{O={...O0};$('o-log').textContent='Sample reset.';renderOrders()});
   const cp=(btn,src,what)=>$(btn).addEventListener('click',async()=>{try{await navigator.clipboard.writeText($(src).textContent);$('o-log').textContent=what+' copied. You send or file it yourself.'}catch(e){$('o-log').textContent='Copy was blocked; select the text instead.'}});
   cp('o-copy1','o-rem','Reminder');cp('o-copy2','o-sam','Summary');
+  $('olev').addEventListener('change',e=>{const cb=e.target.closest('input[data-step]');if(!cb)return;const d=new Set(O.done);if(cb.checked)d.add(cb.dataset.step);else d.delete(cb.dataset.step);O.done=[...d];renderOrders()});
   let DL=null;if(window.claude&&typeof window.claude.use==='function')window.claude.use('downloads').then(d=>{DL=d}).catch(()=>{});
   $('o-ics').addEventListener('click',async()=>{const txt=P.ics(P.paymentEvents({acceptedOn:addD(t0,-O.acc),agreedDays:O.agreed,contract:'GEMC-S-0097'}),new Date());
    if(DL){try{await DL.save({filename:'gem-ready-GEMC-S-0097.ics',data:txt});$('o-log').textContent='Calendar file saved. Open it to add 3 reminders: GeM day 10, GeM day 11 and the day MSMED interest starts.'}catch(e){$('o-log').textContent='The calendar file was not saved.'}return}
@@ -348,8 +351,9 @@ function renderOrders(){
  items.sort((a,b)=>a[0]-b[0]);
  $('otl').innerHTML=items.map(a=>`<div class="orow"><time>${fmt(a[0])}</time><span>${esc(a[1])}</span><span class="pill ${OST[a[2]][0]}">${OST[a[2]][1]}</span></div>`).join('');
  $('oent').innerHTML=E.checks.map(c=>`<div class="orow"><time>${c.id}</time><span><b>${esc(c.label)}.</b> ${esc(c.why)} <a href="${c.src.u}" target="_blank" rel="noopener">Source</a></span><span class="pill ${EST[c.status][0]}">${EST[c.status][1]}</span></div>`).join('');
- const LV=P.buyerLevers({buyer:O.buyer,big:O.big,covered:claim,daysSinceAcceptance:O.acc,msmedLate:late>0});
- $('olev').innerHTML=LV.map(l=>`<div class="orow"${l.status==='na'?' style="opacity:.6"':''}><time>${l.id}</time><span><b>${esc(l.label)}.</b> ${esc(l.why)} <a href="${l.src.u}" target="_blank" rel="noopener">Source</a></span><span class="pill ${LST[l.status][0]}">${LST[l.status][1]}</span></div>`).join('');
+ const LD=P.ladder({buyer:O.buyer,big:O.big,covered:claim,daysSinceAcceptance:O.acc,msmedLate:late>0,done:O.done});
+ const NAMES={L2:'MSME Samadhaan (micro and small only)',L3:'Form MSME-1',L4:'s.43B(h)',L5:'TReDS'};
+ $('olev').innerHTML=LD.steps.map(l=>`<div class="orow${l.id===LD.next?' nextstep':''}"><time>Step ${l.step}</time><span><b>${esc(l.label)}.</b> <i>${esc(l.speed)}.</i> ${esc(l.why)} <a href="${l.src.u}" target="_blank" rel="noopener">Source</a> <label class="tick"><input type="checkbox" data-step="${l.id}"${l.done?' checked':''}> Done</label></span><span class="pill ${l.done?'p-PASS':l.id===LD.next?'p-CHECK':LST[l.status][0]}">${l.done?'Done':l.id===LD.next?'Do this next':LST[l.status][1]}</span></div>`).join('')+(LD.notForBuyer.length?`<p class="legend">Not for this buyer: ${LD.notForBuyer.map(i=>NAMES[i]||i).join(', ')}.</p>`:'');
  const coLine=claim&&O.buyer!=='dept'&&O.acc>45?`\n\nWe would also respectfully note that companies report dues to micro and small enterprises pending beyond 45 days in the half-yearly Form MSME-1 (Ministry of Corporate Affairs order of 22 January 2019), and that under Section 43B(h) of the Income-tax Act, 1961, such payments are deductible only in the year in which they are paid.`:'';
  $('ocalc').textContent=!claim?'No MSMED interest: medium enterprises are not covered by Chapter V of the Act.':late?`${inr(O.amt)} × [(1 + ${(m*100).toFixed(3)}%)^${full} full month${full===1?'':'s'} × (1 + ${rem}/30 × ${(m*100).toFixed(3)}%) − 1] = ${inr(int)}. Monthly rate = 3 × ${O.br}% ÷ 12. Interest runs from the day after the MSMED limit (s.16). Estimate only: check with your CA.`:'No MSMED interest yet: the payment limit has not passed.';
  const alt=P.msmedClock(O.amt,O.acc,10,O.br);
