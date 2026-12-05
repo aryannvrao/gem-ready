@@ -31,6 +31,15 @@ Final review, DSC signing and portal upload stay 100% with the seller.
 
 As of 5 Dec 2026, we read the public features and pricing pages of five Indian tender tools: BidCompass, ClearBid, Grovia, TenderKosh and TenderTiger. Several offer eligibility checks. **None says it tracks a seller's order after award, runs a payment clock, or calculates MSMED Act interest.** That claim is provisional: it rests on public pages, not on using the products.
 
+## Why it matters: the evidence
+
+These are national figures from news reports of Parliament replies. How often GeM orders in particular are paid late is not yet known.
+
+- Micro and small enterprises filed 2,56,892 delayed-payment cases worth ₹55,244 crore by Dec 2025, and ₹22,097 crore was still outstanding. Source: Rajya Sabha reply, [KNN, 17 Mar 2026](https://knnindia.co.in/news/newsdetails/msme/delayed-payments-remain-a-big-challenge-for-msmes-mos-karandlaje).
+- Central PSUs still owed micro and small enterprises ₹2,406 crore in Feb 2026. Source: Rajya Sabha reply, [KNN, 31 Mar 2026](https://knnindia.co.in/news/newsdetails/msme/over-rs-2400-crore-msme-dues-pending-from-cpses).
+- Nearly 40% of delayed payments are owed by government agencies and PSUs. Source: Delayed Payments Report 3.0 by GAME, FISME and C2FO, via [Swarajya, 9 Jan 2026](https://swarajyamag.com/amp/story/economy/beyond-gem-portal-why-msmes-are-still-waiting-for-their-money-from-government-buyers).
+- **The formal route is slow.** Since 15 Oct 2025, new cases go through the MSME ODR portal, which had resolved 26 of 14,814 cases by 10 Mar 2026 (same KNN report, 31 Mar 2026). So GeM-Ready puts the faster levers first: the reminder, the GeM incident and the company-only levers, plus TReDS for cash now.
+
 ## The law behind the payment guard
 
 Every rule is in [`paylaw.js`](paylaw.js) and cites its source.

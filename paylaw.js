@@ -44,6 +44,10 @@
       t: 'MSME Ministry notification, Nov 2024: all CPSEs and companies with turnover over Rs 250 crore must be on TReDS invoice-discounting platforms (by 31 Mar 2025)',
       u: 'https://taxmann.com/post/blog/companies-with-turnover-above-rs-250-crore-must-get-onboarded-on-trade-receivables-discounting-platforms'
     },
+    odr: {
+      t: 'Rajya Sabha reply, reported by KNN on 31 Mar 2026: 26 of 14,814 cases on the MSME ODR portal resolved by 10 Mar 2026; CPSEs owed MSEs Rs 2,406 crore in Feb 2026',
+      u: 'https://knnindia.co.in/news/newsdetails/msme/over-rs-2400-crore-msme-dues-pending-from-cpses'
+    },
     bankRate: {
       t: 'RBI policy, 5 Aug 2026: repo 5.25%, so Bank Rate = repo + 0.25 = 5.50%. Check rbi.org.in before filing',
       u: 'https://www.business-standard.com/finance/news/rbi-mpc-repo-rate-unchanged-neutral-stance-inflation-growth-126080500325_1.html'
@@ -157,7 +161,7 @@
       why: 'Raised inside GeM once payment is more than 10 days late. It goes on the buyer\'s GeM record.', src: SOURCES.gemIncident });
     L.push({ id: 'L2', label: 'MSME Samadhaan claim (with MSMED interest)',
       status: !covered ? 'na' : msmedLate ? 'now' : 'wait',
-      why: covered ? 'Free to file. The state MSE Facilitation Council hears it, and interest keeps running until payment.' : 'Only micro and small enterprises can file.', src: SOURCES.samadhaan });
+      why: covered ? 'Free to file, and interest keeps running until payment. But it is slow: by 10 Mar 2026 the new ODR portal had resolved 26 of 14,814 cases. Use the faster levers too.' : 'Only micro and small enterprises can file.', src: SOURCES.odr });
     L.push({ id: 'L3', label: 'Buyer must report the dues to MCA (Form MSME-1)',
       status: !company || !covered ? 'na' : d > 45 ? 'now' : 'wait',
       why: company ? 'A company buyer reports dues to micro and small enterprises pending over 45 days every half year. A polite mention in your reminder is legitimate.' : 'Applies to companies, not government departments.', src: SOURCES.msme1 });
