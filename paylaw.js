@@ -13,11 +13,15 @@
       u: 'https://www.staffnews.in/2020/07/charging-of-interest-on-delayed-payments-in-government-e-marketplace-gem.html'
     },
     gemIncident: {
-      t: 'GeM Incident Management policy v14.1: "Delay in payment post CRAC generation" (over 10 days) is a buyer incident, and sellers can raise incidents (para 1.5.1)',
-      u: 'https://assets-bg.gem.gov.in/resources/pdf/incident_management_policy_v14.1.pdf'
+      t: 'GeM Incident Management policy v14.10 (applies from 9 Jun 2026): item 23 "Delay in payment post CRAC generation" is raised by the seller against the buyer; clause 3.2(v) allows it from CRAC until payment shows "Completed", once that function is live',
+      u: 'https://assets-bg.gem.gov.in/resources/upload/shared_doc/im-policy_1785130926.pdf'
+    },
+    gtc: {
+      t: 'GeM General Terms and Conditions v1.29 (25 Mar 2026), cl.12(A)(i): goods are paid within 10 days of CRAC and online bill submission, unless the bid\'s own terms say otherwise',
+      u: 'https://assets-bg.gem.gov.in/resources/upload/shared_doc/gtc/new-GTC-on-1774431996.pdf'
     },
     msmed: {
-      t: 'MSMED Act 2006: s.2(b) appointed day, s.2(n) supplier, s.15 payment within 45 days, s.16 interest',
+      t: 'MSMED Act 2006: s.2(a)-(b) acceptance is the delivery day unless the buyer objects in writing within 15 days; s.2(n) supplier; s.15 agreed period at most 45 days from acceptance; s.16 interest',
       u: 'https://prsindia.org/files/bills_acts/acts_parliament/2006/the-micro-small-and-medium-enterprises-development-act-2006.pdf'
     },
     traders: {
@@ -28,33 +32,54 @@
       t: 'Silpi Industries (SC 2021) and Mahakali Foods (SC 2023): register before the contract. NBCC (SC 2025) referred this to a larger bench',
       u: 'https://www.livelaw.in/articles/register-msmes-arbitration-act-287903'
     },
-    samadhaan: {
-      t: 'MSME Samadhaan: free online filing of delayed-payment cases with the state MSE Facilitation Council',
-      u: 'https://samadhaan.msme.gov.in/'
+    odrPortal: {
+      t: 'MSME ODR portal: the only route for new delayed-payment cases since 15 Oct 2025, replacing MSME Samadhaan for new filings',
+      u: 'https://odr.msme.gov.in/'
     },
     msme1: {
       t: 'MCA order, 22 Jan 2019 (Companies Act s.405): companies report dues to micro and small enterprises pending over 45 days in half-yearly Form MSME-1',
       u: 'https://taxguru.in/company-law/form-msme-1-furnishing-return-roc.html/'
     },
     s43bh: {
-      t: 'Income-tax Act s.43B(h), from FY 2023-24: a buyer may deduct a payment to a micro or small enterprise only in the year it is paid, if paid after the MSMED limit',
+      t: 'Income-tax Act s.43B(h), from FY 2023-24 (s.37(2)(g) of the Income-tax Act 2025 from 1 Apr 2026, per a Rajya Sabha reply of Jul 2026): a buyer may deduct a payment to a micro or small enterprise only in the year it is paid, if paid after the MSMED limit',
       u: 'https://taxguru.in/income-tax/finance-ministry-clarifies-section-43bh-45-day-msme-payment-rule.html'
     },
     treds: {
       t: 'MSME Ministry notification, Nov 2024: all CPSEs and companies with turnover over Rs 250 crore must be on TReDS invoice-discounting platforms (by 31 Mar 2025)',
       u: 'https://taxmann.com/post/blog/companies-with-turnover-above-rs-250-crore-must-get-onboarded-on-trade-receivables-discounting-platforms'
     },
+    tredsCpse: {
+      t: 'MSME Ministry notification, 30 Jun 2026 (PIB, 10 Jul 2026): every operating CPSE must settle invoices from MSMEs through RBI-authorised TReDS platforms',
+      u: 'https://www.pib.gov.in/PressReleasePage.aspx?PRID=2283195'
+    },
     odr: {
       t: 'Rajya Sabha reply, reported by KNN on 31 Mar 2026: 26 of 14,814 cases on the MSME ODR portal resolved by 10 Mar 2026; CPSEs owed MSEs Rs 2,406 crore in Feb 2026',
       u: 'https://knnindia.co.in/news/newsdetails/msme/over-rs-2400-crore-msme-dues-pending-from-cpses'
     },
     bankRate: {
-      t: 'RBI policy, 5 Aug 2026: repo 5.25%, so Bank Rate = repo + 0.25 = 5.50%. Check rbi.org.in before filing',
-      u: 'https://www.business-standard.com/finance/news/rbi-mpc-repo-rate-unchanged-neutral-stance-inflation-growth-126080500325_1.html'
+      t: 'RBI Monetary Policy Statement, 4 Dec 2026: repo 6.00%, so the Bank Rate is 6.25%. Check rbi.org.in before filing',
+      u: 'https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx?prid=64116'
     }
   };
 
   const whole = n => Math.max(0, Math.floor(Number(n) || 0));
+
+  /*
+   * RBI Bank Rate history since Aug 2026, so a claim can use the rate in force on a given date.
+   * Which date's rate s.16 uses (the day interest starts, or each month's rate) is not settled: confirm with a CA.
+   */
+  const BANK_RATES = [
+    { from: '2026-08-05', rate: 5.50, src: { t: 'RBI policy, 5 Aug 2026: repo 5.25%, Bank Rate 5.50%', u: 'https://www.business-standard.com/finance/news/rbi-mpc-repo-rate-unchanged-neutral-stance-inflation-growth-126080500325_1.html' } },
+    { from: '2026-10-07', rate: 5.75, src: { t: 'RBI Monetary Policy Statement, 7 Oct 2026: repo 5.50%, Bank Rate 5.75%', u: 'https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx?prid=63742' } },
+    { from: '2026-12-04', rate: 6.25, src: SOURCES.bankRate }
+  ];
+  function bankRateOn(date) {
+    const d = date instanceof Date ? date : new Date(date);
+    const key = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    let hit = null;
+    for (const r of BANK_RATES) if (r.from <= key) hit = r;
+    return hit; // null before Aug 2026: look the rate up on rbi.org.in
+  }
 
   /*
    * GeM rule (MoF OM, 3 Jul 2020): the buyer pays within 10 calendar days of CRAC.
@@ -90,12 +115,23 @@
     return P * (Math.pow(1 + m, full) * (1 + m * rem / 30) - 1);
   }
 
-  function msmedClock(amount, daysSinceAcceptance, agreedDays, bankRatePct) {
-    const due = msmedDueDays(agreedDays);
-    const d = whole(daysSinceAcceptance);
+  /*
+   * The MSMED clock runs from acceptance, which s.2(a) defines as the DELIVERY day unless the buyer objected
+   * in writing within 15 days (then the day the objection was removed). GeM's CRAC usually comes later, after inspection.
+   * opts.cracLag: days from delivery to CRAC (0 if unknown, which treats CRAC as the delivery day).
+   * opts.agreedFromCrac: the agreed days count from CRAC, as GeM's 10-day term does; the 45-day cap still runs from delivery.
+   * dueDays is counted from delivery. Our reading of s.2(a) and s.15; confirm with a CA.
+   */
+  function msmedClock(amount, daysSinceCrac, agreedDays, bankRatePct, opts) {
+    const lag = whole(opts && opts.cracLag);
+    const fromCrac = !!(opts && opts.agreedFromCrac) && agreedDays !== '' && agreedDays !== null && agreedDays !== undefined;
+    const due = fromCrac ? Math.min(45, lag + whole(agreedDays)) : msmedDueDays(agreedDays);
+    const d = whole(daysSinceCrac) + lag; // days since delivery
     const late = Math.max(0, d - due);
     return {
       dueDays: due,
+      sinceDelivery: d,
+      cracLag: lag,
       late,
       daysLeft: Math.max(0, due - d),
       monthlyRate: 3 * (Number(bankRatePct) || 0) / 100 / 12,
@@ -153,25 +189,29 @@
     const company = buyer === 'cpse' || buyer === 'company';
     const covered = !!(input && input.covered);
     const d = whole(input && input.daysSinceAcceptance);
+    const sinceDelivery = d + whole(input && input.cracLag);
     const gemLate = gemClock(d).late > 0;
     const msmedLate = !!(input && input.msmedLate);
     const L = [];
     L.push({ id: 'L1', label: 'GeM incident: "Delay in payment post CRAC generation"',
       status: gemLate ? 'now' : 'wait',
-      why: 'Raised inside GeM once payment is more than 10 days late. It goes on the buyer\'s GeM record.', src: SOURCES.gemIncident });
-    L.push({ id: 'L2', label: 'MSME Samadhaan claim (with MSMED interest)',
+      why: 'You raise it inside GeM against the buyer, and it goes on the buyer\'s GeM record. GeM\'s policy allows it from CRAC once that function is live; GeM-Ready suggests it after the 10-day deadline, when the payment is actually late.', src: SOURCES.gemIncident });
+    L.push({ id: 'L2', label: 'MSME ODR portal claim (with MSMED interest)',
       status: !covered ? 'na' : msmedLate ? 'now' : 'wait',
-      why: covered ? 'Free to file, and interest keeps running until payment. But it is slow: by 10 Mar 2026 the new ODR portal had resolved 26 of 14,814 cases. Use the faster levers too.' : 'Only micro and small enterprises can file.', src: SOURCES.odr });
+      why: covered ? 'Free to file on odr.msme.gov.in, which replaced MSME Samadhaan for new cases from 15 Oct 2025. Interest keeps running until payment. But it is slow: by 10 Mar 2026 the portal had resolved 26 of 14,814 cases. Use the faster levers too.' : 'Only micro and small enterprises can file.', src: SOURCES.odr });
     L.push({ id: 'L3', label: 'Buyer must report the dues to MCA (Form MSME-1)',
-      status: !company || !covered ? 'na' : d > 45 ? 'now' : 'wait',
+      status: !company || !covered ? 'na' : sinceDelivery > 45 ? 'now' : 'wait',
       why: company ? 'A company buyer reports dues to micro and small enterprises pending over 45 days every half year. A polite mention in your reminder is legitimate.' : 'Applies to companies, not government departments.', src: SOURCES.msme1 });
-    L.push({ id: 'L4', label: 'Buyer\'s tax deduction is deferred (Income-tax s.43B(h))',
+    L.push({ id: 'L4', label: 'Buyer\'s tax deduction is deferred (Income-tax s.43B(h), now s.37(2)(g))',
       status: !company || !covered ? 'na' : msmedLate ? 'now' : 'wait',
       why: company ? 'If a company pays you after the MSMED limit, it can deduct the expense only in the year it pays. Our reading; confirm with a CA.' : 'Affects buyers that claim business deductions, such as companies. Our reading: not a government department.', src: SOURCES.s43bh });
     const tredsBuyer = buyer === 'cpse' || (buyer === 'company' && !!(input && input.big));
     L.push({ id: 'L5', label: 'Get paid now: discount the invoice on TReDS',
       status: tredsBuyer ? 'ready' : 'na',
-      why: tredsBuyer ? 'This buyer should be on a TReDS platform, so you can sell the accepted invoice for cash now, at a discount.' : 'TReDS registration is mandatory only for CPSEs and companies with turnover over Rs 250 crore.', src: SOURCES.treds });
+      why: buyer === 'cpse'
+        ? 'Since 30 Jun 2026 every CPSE must settle invoices from MSMEs through TReDS. Best done when you raise the invoice: ask which TReDS platform the buyer uses, then you can take cash early at a discount.'
+        : tredsBuyer ? 'This buyer should be on a TReDS platform, so you can sell the accepted invoice for cash now, at a discount.' : 'TReDS registration is mandatory only for CPSEs and companies with turnover over Rs 250 crore.',
+      src: buyer === 'cpse' ? SOURCES.tredsCpse : SOURCES.treds });
     return L;
   }
 
@@ -220,7 +260,7 @@
 
   function paymentEvents(input) {
     const acc = input.acceptedOn, ref = input.contract || 'contract';
-    const due = msmedDueDays(input.agreedDays);
+    const due = msmedDueDays(input.agreedDays) - whole(input.cracLag); // the MSMED limit counts from delivery, before CRAC
     const g = plusDays(acc, 9);
     return [
       { uid: `gemready-${ref}-gem-due`, date: g, title: `GeM: payment due today for ${ref} (10-day rule)`,
@@ -228,7 +268,7 @@
       { uid: `gemready-${ref}-gem-late`, date: plusDays(g, 1), title: `If unpaid: remind the buyer or raise a GeM incident (${ref})`,
         note: 'Send the polite reminder from GeM-Ready, or raise a "Delay in payment post CRAC generation" incident on GeM. You send it; GeM-Ready never contacts the buyer.' },
       { uid: `gemready-${ref}-msmed`, date: plusDays(acc, due + 1), title: `If unpaid: MSMED interest has started (${ref})`,
-        note: `Compound interest at 3 x RBI Bank Rate runs from today (MSMED Act s.16; limit ${due} days). Check your claim in GeM-Ready, then file on samadhaan.msme.gov.in yourself.` }
+        note: `Compound interest at 3 x RBI Bank Rate runs from today (MSMED Act s.16; limit ${msmedDueDays(input.agreedDays)} days from delivery). Check your claim in GeM-Ready, then file on odr.msme.gov.in yourself.` }
     ];
   }
 
@@ -246,7 +286,7 @@
     return lines.map(fold).join('\r\n') + '\r\n';
   }
 
-  const PayLaw = { SOURCES, gemClock, msmedDueDays, msmedInterest, msmedClock, entitlement, buyerLevers, ladder, paymentEvents, ics };
+  const PayLaw = { SOURCES, BANK_RATES, bankRateOn, gemClock, msmedDueDays, msmedInterest, msmedClock, entitlement, buyerLevers, ladder, paymentEvents, ics };
   if (typeof module === 'object' && module.exports) module.exports = PayLaw;
   else root.PayLaw = PayLaw;
 })(typeof self !== 'undefined' ? self : this);

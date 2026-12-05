@@ -165,3 +165,41 @@ test('Ladder: nothing to do before the GeM deadline', () => {
   assert.equal(l.next, null);
   assert.equal(l.steps[0].status, 'wait');
 });
+
+test('Bank Rate history: 5.50% from 5 Aug, 5.75% from 7 Oct, 6.25% from 4 Dec 2026 (RBI policy statements)', () => {
+  assert.equal(P.bankRateOn(new Date(2026, 8, 1)).rate, 5.5);
+  assert.equal(P.bankRateOn(new Date(2026, 9, 6)).rate, 5.5);
+  assert.equal(P.bankRateOn(new Date(2026, 9, 7)).rate, 5.75);
+  assert.equal(P.bankRateOn(new Date(2026, 11, 3)).rate, 5.75);
+  assert.equal(P.bankRateOn(new Date(2026, 11, 5)).rate, 6.25);
+  assert.equal(P.bankRateOn(new Date(2026, 0, 1)), null);
+  assert.match(P.bankRateOn(new Date(2026, 11, 5)).src.u, /rbi\.org\.in/);
+});
+
+test('MSMED s.2(a): the 45 days run from delivery, not CRAC (CRAC 8 days after delivery)', () => {
+  const m = P.msmedClock(1240000, 60, 45, 6.25, { cracLag: 8 });
+  assert.equal(m.sinceDelivery, 68);
+  assert.equal(m.late, 23);
+  assert.ok(m.interest > P.msmedClock(1240000, 60, 45, 6.25).interest);
+});
+
+test('GeM 10-day term as the agreed date counts from CRAC, still capped at 45 days from delivery', () => {
+  assert.equal(P.msmedClock(100000, 30, 10, 6.25, { cracLag: 8, agreedFromCrac: true }).dueDays, 18);
+  assert.equal(P.msmedClock(100000, 30, 10, 6.25, { cracLag: 40, agreedFromCrac: true }).dueDays, 45);
+  assert.equal(P.msmedClock(100000, 30, '', 6.25, { cracLag: 8, agreedFromCrac: true }).dueDays, 15);
+});
+
+test('Calendar: with delivery 8 days before CRAC, the MSMED event moves 8 days earlier', () => {
+  const ev = P.paymentEvents({ acceptedOn: new Date(2026, 9, 6), agreedDays: 45, contract: 'C1', cracLag: 8 });
+  assert.equal(ev[2].date.getMonth() + 1, 11);
+  assert.equal(ev[2].date.getDate(), 13); // 6 Oct - 8 + 46 days
+  assert.match(ev[2].note, /odr\.msme\.gov\.in/);
+});
+
+test('Levers: a CPSE must settle MSME invoices on TReDS (notification of 30 Jun 2026); Form MSME-1 counts from delivery', () => {
+  const L = Object.fromEntries(P.buyerLevers({ buyer: 'cpse', covered: true, daysSinceAcceptance: 40, cracLag: 8, msmedLate: true }).map(l => [l.id, l]));
+  assert.match(L.L5.src.u, /pib\.gov\.in/);
+  assert.equal(L.L3.status, 'now'); // 48 days since delivery
+  assert.match(L.L2.label, /ODR portal/);
+  assert.match(L.L1.src.t, /v14\.10/);
+});
