@@ -78,3 +78,31 @@ test('Every source has a title and an https link', () => {
     assert.match(s.u, /^https:\/\//);
   }
 });
+
+const lev = (o) => Object.fromEntries(P.buyerLevers(o).map(l => [l.id, l.status]));
+
+test('Buyer levers: a government department gets the GeM incident and Samadhaan, not company-only levers', () => {
+  const s = lev({ buyer: 'dept', covered: true, daysSinceAcceptance: 60, msmedLate: true });
+  assert.deepEqual(s, { L1: 'now', L2: 'now', L3: 'na', L4: 'na', L5: 'na' });
+});
+
+test('Buyer levers: a CPSE adds Form MSME-1, s.43B(h) and TReDS', () => {
+  const s = lev({ buyer: 'cpse', covered: true, daysSinceAcceptance: 60, msmedLate: true });
+  assert.deepEqual(s, { L1: 'now', L2: 'now', L3: 'now', L4: 'now', L5: 'ready' });
+});
+
+test('Buyer levers: TReDS for a non-CPSE company only above Rs 250 crore turnover', () => {
+  assert.equal(lev({ buyer: 'company', big: false, covered: true }).L5, 'na');
+  assert.equal(lev({ buyer: 'company', big: true, covered: true }).L5, 'ready');
+});
+
+test('Buyer levers: nothing fires before the GeM and MSMED deadlines', () => {
+  const s = lev({ buyer: 'cpse', covered: true, daysSinceAcceptance: 5, msmedLate: false });
+  assert.equal(s.L1, 'wait'); assert.equal(s.L2, 'wait'); assert.equal(s.L3, 'wait'); assert.equal(s.L4, 'wait');
+});
+
+test('Buyer levers: a medium enterprise loses the micro-and-small-only levers', () => {
+  const s = lev({ buyer: 'cpse', covered: false, daysSinceAcceptance: 60, msmedLate: true });
+  assert.equal(s.L2, 'na'); assert.equal(s.L3, 'na'); assert.equal(s.L4, 'na');
+  assert.equal(s.L1, 'now'); assert.equal(s.L5, 'ready');
+});

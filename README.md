@@ -45,6 +45,20 @@ Every rule is in [`paylaw.js`](paylaw.js) and cites its source.
 | E2: traders | Retail and wholesale traders on Udyam get priority-sector lending benefits only, so they are flagged as at risk. | [MSME Ministry OM, 2 Jul 2021, via RBI](https://www.rbi.org.in/Scripts/NotificationUser.aspx?Id=12126&Mode=0) |
 | E3: timing | Udyam registration after the contract can bar the claim (Silpi Industries, SC 2021; Mahakali Foods, SC 2023). A larger bench is reviewing this (NBCC, SC 2025). | [LiveLaw explainer](https://www.livelaw.in/articles/register-msmes-arbitration-act-287903) |
 
+### Levers by buyer type
+
+A company or PSU buyer has legal duties that a government department does not. GeM-Ready shows only the levers that apply to *this* buyer, and says when each one is usable.
+
+| Lever | Department | CPSE | State PSU / other company | Source |
+| --- | --- | --- | --- | --- |
+| L1 GeM "Delay in payment post CRAC generation" incident | Yes | Yes | Yes | GeM Incident Management v14.1 |
+| L2 MSME Samadhaan claim with interest | Yes | Yes | Yes | [samadhaan.msme.gov.in](https://samadhaan.msme.gov.in/) |
+| L3 Buyer reports dues over 45 days in Form MSME-1 | No | Yes | Yes | [MCA order, 22 Jan 2019](https://taxguru.in/company-law/form-msme-1-furnishing-return-roc.html/) |
+| L4 Buyer's tax deduction deferred until paid, s.43B(h) | No | Yes | Yes | [Income-tax s.43B(h)](https://taxguru.in/income-tax/finance-ministry-clarifies-section-43bh-45-day-msme-payment-rule.html) |
+| L5 Sell the accepted invoice for cash on TReDS | No | Yes | Only if turnover > ₹250 crore | [MSME Ministry notification, Nov 2024](https://taxmann.com/post/blog/companies-with-turnover-above-rs-250-crore-must-get-onboarded-on-trade-receivables-discounting-platforms) |
+
+L2 to L4 need the seller to be micro or small. For a company buyer, the reminder letter politely mentions L3 and L4 once payment is past 45 days. The L4 reading that it does not reach government departments is ours; confirm it with a CA. The L3, L4 and L5 links are secondary summaries of the official orders.
+
 **Open question for a CA or lawyer:** if GeM's 10-day term counts as the "agreed date" under s.15, MSMED interest runs from day 11, not day 46. The prototype shows both figures and uses the lower one by default.
 
 ## Proof: tests

@@ -28,6 +28,22 @@
       t: 'Silpi Industries (SC 2021) and Mahakali Foods (SC 2023): register before the contract. NBCC (SC 2025) referred this to a larger bench',
       u: 'https://www.livelaw.in/articles/register-msmes-arbitration-act-287903'
     },
+    samadhaan: {
+      t: 'MSME Samadhaan: free online filing of delayed-payment cases with the state MSE Facilitation Council',
+      u: 'https://samadhaan.msme.gov.in/'
+    },
+    msme1: {
+      t: 'MCA order, 22 Jan 2019 (Companies Act s.405): companies report dues to micro and small enterprises pending over 45 days in half-yearly Form MSME-1',
+      u: 'https://taxguru.in/company-law/form-msme-1-furnishing-return-roc.html/'
+    },
+    s43bh: {
+      t: 'Income-tax Act s.43B(h), from FY 2023-24: a buyer may deduct a payment to a micro or small enterprise only in the year it is paid, if paid after the MSMED limit',
+      u: 'https://taxguru.in/income-tax/finance-ministry-clarifies-section-43bh-45-day-msme-payment-rule.html'
+    },
+    treds: {
+      t: 'MSME Ministry notification, Nov 2024: all CPSEs and companies with turnover over Rs 250 crore must be on TReDS invoice-discounting platforms (by 31 Mar 2025)',
+      u: 'https://taxmann.com/post/blog/companies-with-turnover-above-rs-250-crore-must-get-onboarded-on-trade-receivables-discounting-platforms'
+    },
     bankRate: {
       t: 'RBI policy, 5 Aug 2026: repo 5.25%, so Bank Rate = repo + 0.25 = 5.50%. Check rbi.org.in before filing',
       u: 'https://www.business-standard.com/finance/news/rbi-mpc-repo-rate-unchanged-neutral-stance-inflation-growth-126080500325_1.html'
@@ -121,7 +137,41 @@
     return { verdict, checks };
   }
 
-  const PayLaw = { SOURCES, gemClock, msmedDueDays, msmedInterest, msmedClock, entitlement };
+  /*
+   * Which levers does the seller have against THIS buyer? It depends on who the buyer is.
+   * buyer: 'dept' (central or state government department), 'cpse' (central PSU), 'company' (state PSU or other company)
+   * big: buyer's turnover is over Rs 250 crore (decides TReDS for a non-CPSE company)
+   * covered: the seller is micro or small (E1 passes); MSE-only levers need it
+   * status: 'now' (use it today), 'ready' (available whenever you want), 'wait' (not yet), 'na' (not for this buyer)
+   */
+  function buyerLevers(input) {
+    const buyer = input && input.buyer;
+    const company = buyer === 'cpse' || buyer === 'company';
+    const covered = !!(input && input.covered);
+    const d = whole(input && input.daysSinceAcceptance);
+    const gemLate = gemClock(d).late > 0;
+    const msmedLate = !!(input && input.msmedLate);
+    const L = [];
+    L.push({ id: 'L1', label: 'GeM incident: "Delay in payment post CRAC generation"',
+      status: gemLate ? 'now' : 'wait',
+      why: 'Raised inside GeM once payment is more than 10 days late. It goes on the buyer\'s GeM record.', src: SOURCES.gemIncident });
+    L.push({ id: 'L2', label: 'MSME Samadhaan claim (with MSMED interest)',
+      status: !covered ? 'na' : msmedLate ? 'now' : 'wait',
+      why: covered ? 'Free to file. The state MSE Facilitation Council hears it, and interest keeps running until payment.' : 'Only micro and small enterprises can file.', src: SOURCES.samadhaan });
+    L.push({ id: 'L3', label: 'Buyer must report the dues to MCA (Form MSME-1)',
+      status: !company || !covered ? 'na' : d > 45 ? 'now' : 'wait',
+      why: company ? 'A company buyer reports dues to micro and small enterprises pending over 45 days every half year. A polite mention in your reminder is legitimate.' : 'Applies to companies, not government departments.', src: SOURCES.msme1 });
+    L.push({ id: 'L4', label: 'Buyer\'s tax deduction is deferred (Income-tax s.43B(h))',
+      status: !company || !covered ? 'na' : msmedLate ? 'now' : 'wait',
+      why: company ? 'If a company pays you after the MSMED limit, it can deduct the expense only in the year it pays. Our reading; confirm with a CA.' : 'Affects buyers that claim business deductions, such as companies. Our reading: not a government department.', src: SOURCES.s43bh });
+    const tredsBuyer = buyer === 'cpse' || (buyer === 'company' && !!(input && input.big));
+    L.push({ id: 'L5', label: 'Get paid now: discount the invoice on TReDS',
+      status: tredsBuyer ? 'ready' : 'na',
+      why: tredsBuyer ? 'This buyer should be on a TReDS platform, so you can sell the accepted invoice for cash now, at a discount.' : 'TReDS registration is mandatory only for CPSEs and companies with turnover over Rs 250 crore.', src: SOURCES.treds });
+    return L;
+  }
+
+  const PayLaw = { SOURCES, gemClock, msmedDueDays, msmedInterest, msmedClock, entitlement, buyerLevers };
   if (typeof module === 'object' && module.exports) module.exports = PayLaw;
   else root.PayLaw = PayLaw;
 })(typeof self !== 'undefined' ? self : this);
