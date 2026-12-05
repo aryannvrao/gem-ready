@@ -1,0 +1,127 @@
+/*
+ * GeM-Ready payment-law engine.
+ * Pure functions with no network calls. Each rule names its source, and tests/paylaw.test.js checks
+ * the maths against the worked example the government itself published.
+ * This is an estimate tool, not legal advice. The seller checks with their CA before filing anything.
+ */
+(function (root) {
+  'use strict';
+
+  const SOURCES = {
+    gemOM: {
+      t: 'Ministry of Finance (Dept of Expenditure) OM No. F.6/18/2019-PPD, 3 Jul 2020',
+      u: 'https://www.staffnews.in/2020/07/charging-of-interest-on-delayed-payments-in-government-e-marketplace-gem.html'
+    },
+    gemIncident: {
+      t: 'GeM Incident Management policy v14.1: "Delay in payment post CRAC generation" (over 10 days) is a buyer incident, and sellers can raise incidents (para 1.5.1)',
+      u: 'https://assets-bg.gem.gov.in/resources/pdf/incident_management_policy_v14.1.pdf'
+    },
+    msmed: {
+      t: 'MSMED Act 2006: s.2(b) appointed day, s.2(n) supplier, s.15 payment within 45 days, s.16 interest',
+      u: 'https://prsindia.org/files/bills_acts/acts_parliament/2006/the-micro-small-and-medium-enterprises-development-act-2006.pdf'
+    },
+    traders: {
+      t: 'MSME Ministry OM, 2 Jul 2021: Udyam benefits for retail and wholesale traders limited to priority-sector lending (RBI circular, 7 Jul 2021)',
+      u: 'https://www.rbi.org.in/Scripts/NotificationUser.aspx?Id=12126&Mode=0'
+    },
+    silpi: {
+      t: 'Silpi Industries (SC 2021) and Mahakali Foods (SC 2023): register before the contract. NBCC (SC 2025) referred this to a larger bench',
+      u: 'https://www.livelaw.in/articles/register-msmes-arbitration-act-287903'
+    },
+    bankRate: {
+      t: 'RBI policy, 5 Aug 2026: repo 5.25%, so Bank Rate = repo + 0.25 = 5.50%. Check rbi.org.in before filing',
+      u: 'https://www.business-standard.com/finance/news/rbi-mpc-repo-rate-unchanged-neutral-stance-inflation-growth-126080500325_1.html'
+    }
+  };
+
+  const whole = n => Math.max(0, Math.floor(Number(n) || 0));
+
+  /*
+   * GeM rule (MoF OM, 3 Jul 2020): the buyer pays within 10 calendar days of CRAC.
+   * The OM's own example: CRAC on day 1, payment on day 20 means 10 days of interest at 10/30 x 1% = 0.33%.
+   * So the CRAC day counts as day 1 of the 10. Here daysSinceCrac is the difference in dates
+   * (paid on day 20 with CRAC on day 1 gives 19), so the buyer is late after 9 elapsed days.
+   * The 1% a month is penal interest that GeM keeps in its own account: it is NOT paid to the seller.
+   */
+  function gemClock(daysSinceCrac) {
+    const d = whole(daysSinceCrac);
+    const late = Math.max(0, d - 9);
+    return { dueAfterDays: 9, late, daysLeft: Math.max(0, 9 - d), penalPct: late / 30, paidToSeller: false };
+  }
+
+  /*
+   * MSMED Act s.15: the agreed period cannot exceed 45 days from acceptance.
+   * With no written agreement, s.2(b) sets the appointed day after 15 days.
+   */
+  function msmedDueDays(agreedDays) {
+    if (agreedDays === null || agreedDays === undefined || agreedDays === '') return 15;
+    return Math.min(45, whole(agreedDays));
+  }
+
+  /*
+   * MSMED Act s.16: compound interest with monthly rests at three times the RBI Bank Rate.
+   * Convention used here (to confirm with a CA): a month is 30 days, and a part month is pro-rated.
+   */
+  function msmedInterest(amount, lateDays, bankRatePct) {
+    const P = Math.max(0, Number(amount) || 0);
+    const late = whole(lateDays);
+    const m = 3 * (Number(bankRatePct) || 0) / 100 / 12;
+    const full = Math.floor(late / 30), rem = late % 30;
+    return P * (Math.pow(1 + m, full) * (1 + m * rem / 30) - 1);
+  }
+
+  function msmedClock(amount, daysSinceAcceptance, agreedDays, bankRatePct) {
+    const due = msmedDueDays(agreedDays);
+    const d = whole(daysSinceAcceptance);
+    const late = Math.max(0, d - due);
+    return {
+      dueDays: due,
+      late,
+      daysLeft: Math.max(0, due - d),
+      monthlyRate: 3 * (Number(bankRatePct) || 0) / 100 / 12,
+      interest: msmedInterest(amount, late, bankRatePct)
+    };
+  }
+
+  /*
+   * Can this seller claim MSMED interest at all? Three checks, each tied to a source.
+   * status: 'ok' (passes), 'no' (blocks the claim), 'risk' (claim possible but contested; see a lawyer).
+   */
+  function entitlement(input) {
+    const size = input && input.size;
+    const activity = input && input.activity;
+    const before = !!(input && input.udyamBeforeOrder);
+    const checks = [
+      {
+        id: 'E1', label: 'Micro or small enterprise',
+        status: size === 'medium' ? 'no' : 'ok',
+        why: size === 'medium'
+          ? 'Only micro and small enterprises count as a "supplier" under s.2(n). A medium enterprise cannot claim MSMED interest.'
+          : 'Micro and small enterprises count as a "supplier" under s.2(n).',
+        src: SOURCES.msmed
+      },
+      {
+        id: 'E2', label: 'Manufacturer or service provider, not a trader',
+        status: activity === 'trader' ? 'risk' : 'ok',
+        why: activity === 'trader'
+          ? 'Retail and wholesale traders on Udyam get priority-sector lending benefits only. Check with a lawyer before claiming interest.'
+          : 'Manufacturing and services enterprises get the full MSMED benefits.',
+        src: SOURCES.traders
+      },
+      {
+        id: 'E3', label: 'Udyam registration dated before the order',
+        status: before ? 'ok' : 'risk',
+        why: before
+          ? 'Registered before the contract, which is what Silpi Industries requires.'
+          : 'Registered after the contract: the Supreme Court has said this can bar the claim, and a larger bench is reviewing that. See a lawyer.',
+        src: SOURCES.silpi
+      }
+    ];
+    const verdict = checks.some(c => c.status === 'no') ? 'no' : checks.some(c => c.status === 'risk') ? 'risk' : 'ok';
+    return { verdict, checks };
+  }
+
+  const PayLaw = { SOURCES, gemClock, msmedDueDays, msmedInterest, msmedClock, entitlement };
+  if (typeof module === 'object' && module.exports) module.exports = PayLaw;
+  else root.PayLaw = PayLaw;
+})(typeof self !== 'undefined' ? self : this);

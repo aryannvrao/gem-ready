@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GeM-Ready Prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;700;800&family=Noto+Sans+Kannada:wght@400;600&family=Noto+Sans+Devanagari:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work tool shown to directors in a sprint review: exact, calm, dense
+   IDEA a pharmacy-style pre-flight label stuck on a tender file: verdict block, then every clause with its page
+   PICTURE the live compliance matrix itself, re-evaluated as rules and vault data change
+   COLOUR white ground, black ink, emerald #00a86b for pass, pale pink #ffd6e0 for blockers, amber for checks; night #04140d
+   TYPE Schibsted Grotesk 800 for titles and verdict, Schibsted Grotesk for text; Noto Kannada / Devanagari for KN/HI
+   LAYOUT laptop: verdict band, tabs, matrix left + source panel right; 720px: matrix full width, panel below; phone: stacked cards */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#04140d);--ink:light-dark(#0b0f0d,#e9f3ee);--mute:light-dark(#4b5752,#9fb3aa);--line:light-dark(#d9dfdc,#1d3328);--panel:light-dark(#f4f7f5,#0a2018);--ok:light-dark(#00a86b,#2fd394);--okbg:light-dark(#dcf5ea,#0d3424);--bad:light-dark(#b0123c,#ff8fab);--badbg:light-dark(#ffd6e0,#3a1220);--chk:light-dark(#8a5a00,#ffc65c);--chkbg:light-dark(#fff0cc,#33270a);--em:light-dark(#00a86b,#00a86b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+:lang(kn),.kn{font-family:"Noto Sans Kannada","Schibsted Grotesk",sans-serif}
+:lang(hi),.hi{font-family:"Noto Sans Devanagari","Schibsted Grotesk",sans-serif}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(16px,4vw)}
+header.top{background:var(--em);color:#04140d}
+header.top .wrap{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between;padding-block:14px}
+.brand{font-weight:800;font-size:20px;letter-spacing:-.01em}
+.brand small{font-weight:500;font-size:14px;margin-left:8px}
+.lang{display:flex;gap:4px;background:#04140d1a;padding:4px;border-radius:999px}
+.lang button{border:0;background:transparent;color:#04140d;font:600 15px/1 inherit;padding:10px 14px;border-radius:999px;min-height:40px;cursor:pointer}
+.lang button[aria-pressed=true]{background:#04140d;color:#fff}
+.verdict{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:20px 32px;padding-block:24px 20px;border-bottom:1px solid var(--line)}
+h1{font-size:clamp(28px,4vw,44px);line-height:1.05;letter-spacing:-.02em;margin:4px 0 8px;font-weight:800;text-wrap:balance}
+.bidmeta{color:var(--mute);font-size:15px;margin:0}
+.bidmeta b{color:var(--ink);font-weight:600}
+.tally{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;align-self:end}
+.tile{padding:12px 14px;border-radius:10px}
+.tile strong{display:block;font-size:clamp(28px,4vw,40px);line-height:1;font-weight:800}
+.tile span{font-size:14px}
+.t-bad{background:var(--badbg);color:var(--bad)}.t-chk{background:var(--chkbg);color:var(--chk)}.t-ok{background:var(--okbg);color:var(--ok)}
+.sample{font-size:13px;color:var(--mute);margin:10px 0 0}
+nav.tabs{display:flex;gap:4px;overflow-x:auto;border-bottom:1px solid var(--line);margin-top:4px}
+nav.tabs a{flex:none;padding:12px 14px;color:var(--mute);text-decoration:none;font-weight:600;border-bottom:3px solid transparent;min-height:44px}
+nav.tabs a[aria-current=page]{color:var(--ink);border-color:var(--em)}
+nav.tabs a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--em);outline-offset:2px}
+section.view{display:none;padding-block:20px 40px}
+section.view.on{display:block}
+.split{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:24px;align-items:start}
+.rows{display:grid;gap:8px}
+.row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px 14px;align-items:start;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--bg);cursor:pointer;text-align:left;font:inherit;color:inherit;width:100%}
+.row:hover{border-color:var(--mute)}
+.row.sel{border-color:var(--ink);box-shadow:inset 4px 0 0 var(--ink)}
+.pill{font-size:13px;font-weight:700;padding:4px 10px;border-radius:999px;white-space:nowrap}
+.p-FAIL{background:var(--badbg);color:var(--bad)}.p-CHECK{background:var(--chkbg);color:var(--chk)}.p-PASS{background:var(--okbg);color:var(--ok)}.p-NA{background:var(--panel);color:var(--mute)}
+.row h3{margin:0;font-size:16px;line-height:1.3;font-weight:700}
+.row p{margin:2px 0 0;color:var(--mute);font-size:15px}
+.cite{font-size:13px;color:var(--mute);white-space:nowrap}
+.rev{grid-column:2/4;display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mute)}
+.rev input{width:20px;height:20px;accent-color:var(--em)}
+aside.src{position:sticky;top:12px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+aside.src h2{font-size:18px;margin:0 0 4px;line-height:1.25}
+.page{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:14px 16px;margin:12px 0;font-size:15px}
+.page .pg{font-size:13px;color:var(--mute);margin-bottom:6px}
+mark{background:#ffe27a;color:#1a1400;padding:0 2px}
+.conf{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--mute)}
+.bar{flex:1;height:8px;background:var(--line);border-radius:4px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--ok)}
+.bar i.low{background:var(--chk)}
+.explain{font-size:16px;margin:12px 0 4px}
+.draftnote{font-size:13px;color:var(--chk)}
+.guard{margin-top:24px;padding:14px 16px;border-left:4px solid var(--ink);background:var(--panel);font-size:15px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:14px;color:var(--mute);font-weight:600}
+td.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.scroll{overflow-x:auto}
+.radar{display:grid;gap:10px;margin:16px 0}
+.rr{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr) auto;gap:12px;align-items:center;font-size:15px}
+.track{position:relative;height:22px;background:var(--panel);border-radius:4px}
+.track .fill{position:absolute;inset:0 auto 0 0;border-radius:4px;background:var(--ok)}
+.track .fill.warn{background:var(--chk)}.track .fill.bad{background:var(--bad)}
+.track .mk{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--ink)}
+.legend{font-size:14px;color:var(--mute)}
+.ctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr));gap:12px}
+.ctl label{display:grid;gap:6px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;font-size:15px}
+.ctl label span{color:var(--mute);font-size:13px}
+.ctl input[type=number],.ctl select{font:16px inherit;padding:10px;border:1px solid var(--mute);border-radius:8px;background:var(--bg);color:var(--ink);min-height:44px}
+.ctl .tg{display:flex;gap:10px;align-items:center}
+.ctl input[type=checkbox]{width:22px;height:22px;accent-color:var(--em)}
+.btn{font:600 15px/1 inherit;padding:12px 16px;border-radius:8px;border:1px solid var(--ink);background:var(--ink);color:var(--bg);cursor:pointer;min-height:44px}
+.btn.ghost{background:transparent;color:var(--ink)}
+.log{font-size:14px;color:var(--mute);margin-top:10px;min-height:1.5em}
+ol.packet{padding-left:1.4em;display:grid;gap:8px}
+ol.packet li{padding:8px 0;border-bottom:1px solid var(--line)}
+.jr{margin:8px 0 0}
+.js{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr);gap:4px 20px;padding:14px 0;border-bottom:1px solid var(--line)}
+.js time{font-weight:800;font-size:20px;line-height:1.25}
+.js .who{display:inline-block;font-size:13px;font-weight:700;padding:2px 10px;border-radius:999px;background:var(--panel);margin-right:8px}
+.js .who.app{background:var(--okbg);color:var(--ok)}
+.js p{margin:4px 0 0}
+.js a{color:var(--ink);font-weight:600}
+.cmp{display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr));gap:12px;margin:16px 0 4px}
+.cmp div{padding:14px 16px;border-radius:10px;background:var(--panel);font-size:15px}
+.cmp div.goal{background:var(--okbg)}
+.cmp strong{display:block;font-size:clamp(24px,3.5vw,32px);font-weight:800;line-height:1.1;margin-bottom:4px}
+.cmp a{color:inherit}
+@media(max-width:600px){.js{grid-template-columns:minmax(0,1fr)}.orow{grid-template-columns:minmax(0,1fr) auto}.orow time{grid-column:1/3}}
+.case{font-size:14px;margin:12px 0 0;padding:8px 12px;border-left:3px solid var(--bad);background:var(--bg)}
+.case a{color:var(--ink)}
+section.view h3{font-size:18px;margin:28px 0 6px}
+section.view h4{font-size:15px;margin:0}
+.verdict[hidden]{display:none}
+.otally{margin:14px 0 4px;max-width:820px}
+.otally .tile strong{font-size:clamp(22px,3vw,32px)}
+.otl{display:grid;margin:6px 0 8px}
+.orow{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) auto;gap:4px 14px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);font-size:15px}
+.orow time{font-weight:700;font-variant-numeric:tabular-nums}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(18em,1fr));gap:16px;margin-top:8px}
+pre.draft{white-space:pre-wrap;font:14px/1.5 "Schibsted Grotesk",system-ui,sans-serif;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin:8px 0 10px}
+footer{border-top:1px solid var(--line);padding-block:20px 32px;color:var(--mute);font-size:14px}
+@media(max-width:900px){.split{grid-template-columns:minmax(0,1fr)}aside.src{position:static}}
+@media(max-width:720px){.verdict{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.row{grid-template-columns:minmax(0,1fr) auto}.row .pill{grid-row:1;grid-column:2}.row .body{grid-column:1/3}.row .cite{grid-column:1/3}.rev{grid-column:1/3}.rr{grid-template-columns:minmax(0,1fr) auto}.rr .track{grid-column:1/3;grid-row:2}table{font-size:13px}th,td{padding:6px 4px}}
+@media(prefers-reduced-motion:no-preference){.row,.track .fill{transition:all .25s ease}}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <div class="brand">GeM-Ready<small>bid check and order-to-payment guard</small></div>
+  <div class="lang" role="group" aria-label="Explanation language">
+    <button type="button" data-lang="en" aria-pressed="true">English</button>
+    <button type="button" data-lang="kn" aria-pressed="false" class="kn">ಕನ್ನಡ</button>
+    <button type="button" data-lang="hi" aria-pressed="false" class="hi">हिन्दी</button>
+  </div>
+</div></header>
+<main class="wrap">
+  <div class="verdict" id="verdictband">
+    <div>
+      <h1 id="vtitle">Not ready to submit: fix 2 blockers first</h1>
+      <p class="bidmeta" id="bidmeta"></p>
+      <p class="sample">Sample data: a fictional seller and an illustrative bid written by the team. Nothing here is connected to the GeM portal.</p>
+    </div>
+    <div class="tally" id="tally"></div>
+  </div>
+  <nav class="tabs" aria-label="Views">
+    <a href="#journey" data-v="journey">User journey</a>
+    <a href="#check" data-v="check">Compliance matrix</a>
+    <a href="#vault" data-v="vault">Vault and expiry radar</a>
+    <a href="#rules" data-v="rules">Rules (live edit)</a>
+    <a href="#packet" data-v="packet">Submission packet</a>
+    <a href="#orders" data-v="orders">Order to payment</a>
+  </nav>
+  <section class="view" id="v-journey">
+    <h2>User journey: one bid, from GeM alert to upload</h2>
+    <p class="legend">Illustrative seller: the owner of a small CNC job shop in Peenya (fictional) who bids 2 to 3 times a month. Times are targets for Monday's user test, not measured results.</p>
+    <div class="cmp">
+      <div><strong>1 to 2 hours</strong>to read a 40 to 100+ page bid and ATC by hand today (<a href="https://clearbid.in/blog/is-a-gem-tender-easier-for-msmes-than-a-traditional-tender">ClearBid, 24 Jul 2026</a>)</div>
+      <div><strong>8 to 15 hours</strong>for full manual bid preparation (<a href="https://www.fidus360.com/blog/tender-management-software-pricing-india-2026">Fidus360, 27 Jul 2026</a>)</div>
+      <div class="goal"><strong>About 15 minutes</strong>target from upload to a reviewed verdict and ordered packet (to be measured with sellers)</div>
+    </div>
+    <div class="jr">
+      <div class="js"><time>Day 1, 9:00</time><div><span class="who">Seller</span>Gets a GeM bid alert and downloads the Bid PDF and ATC from the GeM portal personally.<p class="legend">GeM-Ready never logs in to GeM or scrapes it.</p></div></div>
+      <div class="js"><time>+2 min</time><div><span class="who">Seller</span>Opens GeM-Ready on a phone or laptop and uploads the two PDFs. Scanned ATC pages can be photographed with the phone camera.</div></div>
+      <div class="js"><time>First time, +10 min</time><div><span class="who">Seller</span>Adds Udyam, PAN, GST, ISO, BIS, the CA turnover certificate and past work orders to the vault once. Every later bid reuses them. <a href="#vault">See the vault</a></div></div>
+      <div class="js"><time>+3 min</time><div><span class="who app">GeM-Ready</span>Finds every eligibility clause with its page and quote, checks each against the vault by fixed rules, and shows the verdict: 3 blockers, 3 to check, 4 passed. <a href="#check">See the matrix</a></div></div>
+      <div class="js"><time>+5 min</time><div><span class="who">Seller</span>Reads each flag in Kannada, opens the quoted page and ticks "Seller reviewed". Learns the ISO certificate lapses before the bid validity ends, turnover is short with MSE relaxation switched off, and one required undertaking is unsigned. Each flag shows the real court case behind its rule. <a href="#check">See the flags</a></div></div>
+      <div class="js"><time>Decision</time><div><span class="who">Seller</span>Skips this bid instead of spending a day on paperwork that would fail at the technical stage. On a bid that passes, signs and stamps the drafted Bid Security Declaration.</div></div>
+      <div class="js"><time>+15 min</time><div><span class="who">Seller</span>Downloads the packet in the buyer's checklist order, signs with their own DSC and uploads on GeM. <a href="#packet">See the packet</a><p class="legend">GeM-Ready never submits, prices or signs.</p></div></div>
+      <div class="js"><time>After evaluation</time><div><span class="who">Seller, optional</span>Reports the result: qualified, or the rejection reason GeM shows them. Each report adds a case to the rejection casebook that the rules are tested against. If GeM shows "Not Evaluated" with no reason, a draft request for reasons is prepared for the seller to send.</div></div>
+      <div class="js"><time>After winning</time><div><span class="who">Seller</span>Uploads the GeM order. GeM-Ready lists every deadline and starts the payment clock. If the buyer pays late, it estimates the interest owed under the MSMED Act and drafts a reminder and a Samadhaan summary for the seller to send or file. <a href="#orders">See the payment guard</a></div></div>
+    </div>
+  </section>
+  <section class="view" id="v-check">
+    <div class="split">
+      <div class="rows" id="rows"></div>
+      <aside class="src" id="src" aria-live="polite"></aside>
+    </div>
+  </section>
+  <section class="view" id="v-vault">
+    <h2>Seller vault: uploaded once, reused for every bid</h2>
+    <p class="legend">Bars show days of validity left. The black line marks the bid window end (closing date + bid validity). A certificate must outlast that line.</p>
+    <div class="radar" id="radar"></div>
+    <div class="scroll"><table id="vaulttbl"></table></div>
+  </section>
+  <section class="view" id="v-rules">
+    <h2>Rules are data, so the engine can change live</h2>
+    <p class="legend">Each verdict is computed by plain Python rules in the real build (JavaScript in this mock). Change a value and the matrix re-evaluates instantly; no AI model decides a verdict.</p>
+    <div class="ctl" id="ctl"></div>
+    <p><button class="btn ghost" type="button" id="reset">Reset sample</button></p>
+    <p class="log" id="log"></p>
+    <div class="scroll"><table id="ruletbl"></table></div>
+  </section>
+  <section class="view" id="v-packet">
+    <h2>Ordered packet in the buyer's checklist order</h2>
+    <p class="legend">GeM-Ready assembles and orders files. The seller reviews, signs with their own DSC and uploads on the portal.</p>
+    <ol class="packet" id="packet"></ol>
+    <p><button class="btn" type="button" id="copy">Copy checklist</button> <span class="log" id="copylog"></span></p>
+  </section>
+  <section class="view" id="v-orders">
+    <h2>After you win: order-to-payment guard</h2>
+    <p class="legend">Sample GeM contract for the same fictional seller. The seller uploads the order PDF; GeM-Ready reads the deadlines and keeps the payment clock. It never contacts the buyer and never files anything.</p>
+    <div class="tally otally" id="otally"></div>
+    <p class="explain" id="oexplain"></p><p class="draftnote" id="odraft"></p>
+    <h3>Two payment clocks, read from the order</h3>
+    <p class="legend">GeM's rule says the buyer pays within 10 days of acceptance (CRAC). The MSMED Act's limit is 45 days at most. Only the MSMED clock earns interest for you: GeM's 1% a month penalty goes to a GeM account, not to the seller.</p>
+    <div class="otl" id="otl"></div>
+    <h3>Can you claim interest? Three checks</h3>
+    <div class="otl" id="oent"></div>
+    <h3>Interest estimate under the MSMED Act, 2006</h3>
+    <div class="ctl" id="octl"></div>
+    <p><button class="btn ghost" type="button" id="o-reset">Reset sample</button></p>
+    <p class="legend" id="ocalc"></p>
+    <p class="case" id="oscen"></p>
+    <h3>Drafts for you to send or file yourself</h3>
+    <div class="two">
+      <div><h4>Polite payment reminder to the buyer</h4><pre class="draft" id="o-rem"></pre><button class="btn" type="button" id="o-copy1">Copy reminder</button></div>
+      <div><h4>Summary for an MSME Samadhaan application</h4><pre class="draft" id="o-sam"></pre><button class="btn" type="button" id="o-copy2">Copy summary</button></div>
+    </div>
+    <p class="log" id="o-log"></p>
+    <p class="legend">Why it matters: MSME Samadhaan lists ₹31,219 crore payable across 1,17,092 delayed-payment cases filed since Oct 2017 (<a href="https://samadhaan.msme.gov.in/" target="_blank" rel="noopener">samadhaan.msme.gov.in</a>, accessed 5 Dec 2026, figures undated). How often GeM orders in particular are paid late is not yet known.</p>
+    <h3>Sources behind every number on this page</h3>
+    <ul class="legend" id="osrc"></ul>
+    <p class="legend">The calculator's maths is checked by automated tests against the Ministry of Finance's own worked example (tests/paylaw.test.js). Estimate only: confirm with your CA before you file.</p>
+  </section>
+  <div class="guard"><b>What GeM-Ready never does:</b> log in to or scrape the GeM portal, set or suggest a price, submit a bid, sign with a DSC, or contact a buyer or file a claim for the seller. Every flag needs the seller's review tick.</div>
+</main>
+<footer><div class="wrap">GeM-Ready, Team 5 Arsenal, Atria University BYOX Sprint. Prototype v2 (5 Dec 2026): two payment clocks (GeM's 10-day rule and the MSMED Act limit), a three-check test of whether you can claim interest at all, and a source for every number. The payment maths is checked by automated tests against the Ministry of Finance's own worked example. All sellers, bids and orders are fictional. Kannada and Hindi lines are draft translations for the team to verify before any user test.</div></footer>
+<script src="paylaw.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const t0=new Date();t0.setHours(0,0,0,0);
+const addD=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
+const fmt=d=>d.toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'});
+const days=(a,b)=>Math.round((b-a)/864e5);
+const DEF={sellerType:'manufacturer',minTurn:20,turnRelax:false,expRelax:true,reqExp:3,validity:120,closeIn:9};
+let S={...DEF},lang='en',sel=0;const reviewed={};
+const V={name:'Peenya CNC Works (fictional)',turn:[18.0,19.5,16.0],exp:3.5,udin:true,
+ docs:[{n:'Udyam certificate',exp:null,note:'Name: Peenya C.N.C. Works'},{n:'PAN card',exp:null,note:'Name: PEENYA CNC WORKS'},{n:'GST registration',exp:null,note:'Name: Peenya CNC Works'},{n:'ISO 9001:2015 certificate',exp:40,note:'Certifying body: sample'},{n:'BIS licence',exp:300,note:'IS sample standard'},{n:'CA turnover certificate (FY23 to FY25)',exp:null,note:"UDIN present; the CA's own format (total revenue), not Annexure-III"},{n:'Past work orders (2)',exp:null,note:'3.5 years supply history'}]};
+const T=(en,kn,hi)=>({en,kn,hi});
+const CASE={travel:{t:'M/s Travel Service v. UoI, Gauhati HC, 24 Mar 2026: 11 of 13 bidders provisionally disqualified for missing undertakings.',u:'https://indiankanoon.org/doc/108541088/'},
+ bothra:{t:'Bothra Shipping Services v. UoI, Delhi HC, 13 Jan 2026: CA certificate under the wrong head; a corrected one sent after disqualification was refused.',u:'https://delhihighcourt.nic.in/app/showFileJudgment/59413012026CW83972025_174103.pdf'},
+ glomet:{t:'Glomet Corp LLP v. UoI, Delhi HC, 9 May 2025: a trader\'s MSE EMD exemption was refused (manufacturers only).',u:'https://delhihighcourt.nic.in/app/showFileJudgment/59409052025CW61982025_115243.pdf'},
+ trijal:{t:'Trijal Construction v. UoI, Patna HC (LiveLaw, 14 May 2026): experience certificates not backed by work orders in time.',u:'https://www.livelaw.in/high-court/patna-high-court/patna-high-court-enforceable-right-survives-expiry-bid-validity-period-tender-process-534198'},
+ master:{t:'Master Enterprise v. FCI, Gujarat HC, 2025 (secondary source): disqualified for illegible certificates; its lowest bid lost.',u:'https://supremetoday.ai/repeated-submission-of-illegible-documents-justifies-bid-disqualification-employer-s-discretion-upheld-gujarat-high-court-INDGUJ00000145298'}};
+function evaluate(){
+ const close=addD(t0,S.closeIn),end=addD(close,S.validity),avg=V.turn.reduce((a,b)=>a+b,0)/V.turn.length;
+ const isoEnd=addD(t0,40),res=S.sellerType==='reseller';const r=[];
+ r.push({id:'R1',t:'Seller identity matches across PAN, GST and Udyam',st:'PASS',pg:2,c:.98,q:'The <mark>name of the bidder</mark> shall be identical in all documents uploaded.',d:'Names normalise to the same string (dots, spaces and case ignored).',x:T('Your business name matches on PAN, GST and Udyam.','ನಿಮ್ಮ ವ್ಯವಹಾರದ ಹೆಸರು PAN, GST ಮತ್ತು Udyam ನಲ್ಲಿ ಒಂದೇ ಆಗಿದೆ.','आपका व्यवसाय नाम PAN, GST और Udyam पर एक जैसा है।')});
+ r.push(res?{id:'R2',k:CASE.glomet,t:'MSE EMD exemption claim',st:'FAIL',pg:3,c:.96,q:'EMD exemption is available to <mark>MSEs who are manufacturers</mark> of the offered item.',d:'CRITICAL: resellers cannot claim the manufacturer-only waiver. Pay EMD of ₹70,000 or skip this bid.',x:T('Do not claim the EMD waiver: it is for manufacturers only. A false claim can get your seller account flagged.','EMD ವಿನಾಯಿತಿ ಕೇಳಬೇಡಿ: ಇದು ತಯಾರಕರಿಗೆ ಮಾತ್ರ. ತಪ್ಪು ಘೋಷಣೆಯಿಂದ ಖಾತೆಗೆ ತೊಂದರೆ ಆಗಬಹುದು.','EMD छूट का दावा न करें: यह केवल निर्माताओं के लिए है। गलत दावे से खाता संकट में पड़ सकता है।')}
+  :{id:'R2',k:CASE.glomet,t:'MSE EMD exemption claim',st:'PASS',pg:3,c:.96,q:'EMD exemption is available to <mark>MSEs who are manufacturers</mark> of the offered item.',d:'Manufacturer with valid Udyam: exemption applies. Attach the Udyam certificate.',x:T('You can skip the ₹70,000 EMD because you manufacture this item.','ನೀವು ಈ ವಸ್ತುವಿನ ತಯಾರಕರಾದ್ದರಿಂದ ₹70,000 EMD ಕಟ್ಟಬೇಕಿಲ್ಲ.','आप इस वस्तु के निर्माता हैं, इसलिए ₹70,000 EMD नहीं देना होगा।')});
+ r.push({id:'R3',t:'Bid Security Declaration (needed when EMD is waived)',st:res?'NA':'CHECK',pg:3,c:.93,q:'Bidders seeking exemption shall upload a <mark>signed Bid Security Declaration</mark>.',d:res?'Not applicable while EMD is paid.':'Not in vault. Draft prepared: needs your signature and stamp.',x:T('Sign and stamp the drafted declaration before upload.','ಸಿದ್ಧಪಡಿಸಿದ ಘೋಷಣೆಗೆ ಸಹಿ ಮತ್ತು ಮುದ್ರೆ ಹಾಕಿ.','तैयार घोषणा पर हस्ताक्षर और मुहर लगाएँ।')});
+ const isoOk=isoEnd>=end;
+ r.push({id:'R4',t:'ISO 9001 valid for the whole bid validity',st:isoOk?'PASS':'FAIL',pg:5,c:.94,q:'Certificates shall remain <mark>valid till the end of bid validity</mark> period.',d:`Bid window ends ${fmt(end)} (closing ${fmt(close)} + ${S.validity} days). Your ISO expires ${fmt(isoEnd)}: ${isoOk?'covered':days(isoEnd,end)+' days short'}.`,x:T(isoOk?'Your ISO certificate covers the bid period.':'Your ISO certificate expires before the bid period ends. Renew it or skip this bid.',isoOk?'ನಿಮ್ಮ ISO ಪ್ರಮಾಣಪತ್ರ ಬಿಡ್ ಅವಧಿಯನ್ನು ಒಳಗೊಳ್ಳುತ್ತದೆ.':'ನಿಮ್ಮ ISO ಪ್ರಮಾಣಪತ್ರ ಬಿಡ್ ಅವಧಿ ಮುಗಿಯುವ ಮೊದಲೇ ಅವಧಿ ಮುಗಿಯುತ್ತದೆ. ನವೀಕರಿಸಿ ಅಥವಾ ಈ ಬಿಡ್ ಬಿಡಿ.',isoOk?'आपका ISO प्रमाणपत्र बोली अवधि को कवर करता है।':'आपका ISO प्रमाणपत्र बोली अवधि खत्म होने से पहले समाप्त हो रहा है। नवीनीकरण करें या यह बोली छोड़ें।')});
+ const tOk=avg>=S.minTurn,tSt=tOk?'PASS':(S.turnRelax?'PASS':'FAIL');
+ r.push({id:'R5',t:`Average turnover of ₹${S.minTurn} lakh (last 3 FY)`,st:tSt,pg:7,c:.91,q:`Minimum average annual turnover: <mark>₹${S.minTurn} lakh</mark>. MSE relaxation: <mark>${S.turnRelax?'Yes':'No'}</mark>.`,d:`Your average is ₹${avg.toFixed(1)} lakh${tOk?'.':S.turnRelax?': short, but the buyer allows MSE relaxation.':': ₹'+(S.minTurn-avg).toFixed(1)+' lakh short and the buyer disabled relaxation.'}`,x:T(tSt==='PASS'?'Turnover condition is met.':'Your turnover is below what this buyer asks, and they do not relax it for MSEs.',tSt==='PASS'?'ವಹಿವಾಟು ಷರತ್ತು ಪೂರೈಸಿದೆ.':'ನಿಮ್ಮ ವಹಿವಾಟು ಖರೀದಿದಾರ ಕೇಳಿದ್ದಕ್ಕಿಂತ ಕಡಿಮೆ, ಮತ್ತು MSE ಸಡಿಲಿಕೆ ಇಲ್ಲ.',tSt==='PASS'?'टर्नओवर की शर्त पूरी है।':'आपका टर्नओवर खरीदार की माँग से कम है, और MSE छूट बंद है।')});
+ const eOk=V.exp>=S.reqExp||S.expRelax;
+ r.push({id:'R6',k:CASE.trijal,t:`Past experience of ${S.reqExp} years`,st:eOk?'PASS':'FAIL',pg:7,c:.9,q:`Bidder must have supplied similar items for <mark>${S.reqExp} years</mark>. Relaxation for MSE: <mark>${S.expRelax?'Yes':'No'}</mark>.`,d:`Work orders show ${V.exp} years${V.exp>=S.reqExp?'.':S.expRelax?'; buyer allows relaxation.':'; short.'}`,x:T(eOk?'Experience condition is met.':'You need more years of similar supply for this bid.',eOk?'ಅನುಭವದ ಷರತ್ತು ಪೂರೈಸಿದೆ.':'ಈ ಬಿಡ್‌ಗೆ ಹೆಚ್ಚು ವರ್ಷಗಳ ಅನುಭವ ಬೇಕು.',eOk?'अनुभव की शर्त पूरी है।':'इस बोली के लिए अधिक वर्षों का अनुभव चाहिए।')});
+ r.push({id:'R7',t:'CA turnover certificate carries a UDIN',st:V.udin?'PASS':'FAIL',pg:8,c:.95,q:'Turnover certificate from a CA <mark>with UDIN</mark> is mandatory.',d:'UDIN found on the certificate.',x:T('Your CA certificate has its UDIN.','ನಿಮ್ಮ CA ಪ್ರಮಾಣಪತ್ರದಲ್ಲಿ UDIN ಇದೆ.','आपके CA प्रमाणपत्र पर UDIN है।')});
+ r.push({id:'R10',t:'All mandatory undertakings signed',st:'FAIL',pg:4,c:.93,k:CASE.travel,q:'The bidder shall upload <mark>undertakings</mark> on (a) no near relative employed with the buyer, (b) not debarred or blacklisted, (c) local content (Make in India).',d:'3 required, 2 in vault. Missing: "no near relative employed with the buyer". Draft prepared: sign it before upload.',x:T('One required undertaking is missing. Sign the drafted "no near relative" undertaking before you upload.','ಒಂದು ಅಗತ್ಯ ಮುಚ್ಚಳಿಕೆ ಪತ್ರ ಇಲ್ಲ. ಅಪ್‌ಲೋಡ್ ಮಾಡುವ ಮೊದಲು "ಹತ್ತಿರದ ಸಂಬಂಧಿ ಇಲ್ಲ" ಮುಚ್ಚಳಿಕೆಗೆ ಸಹಿ ಮಾಡಿ.','एक ज़रूरी वचनपत्र नहीं है। अपलोड से पहले "कोई निकट संबंधी नहीं" वचनपत्र पर हस्ताक्षर करें।')});
+ r.push({id:'R11',t:'CA certificate matches the clause format',st:'CHECK',pg:8,c:.88,k:CASE.bothra,q:'Turnover certificate from a CA in <mark>Annexure-III format</mark>, showing turnover from <mark>manufacture of similar items</mark>.',d:'Your certificate shows total revenue in the CA\'s own format, not Annexure-III. Ask your CA for an Annexure-III version before upload: a fix sent after rejection was refused in a real case.',x:T('Your CA certificate may not match the format this bid asks for. Get the Annexure-III version from your CA before you upload.','ನಿಮ್ಮ CA ಪ್ರಮಾಣಪತ್ರ ಈ ಬಿಡ್ ಕೇಳುವ ನಮೂನೆಯಲ್ಲಿ ಇಲ್ಲದಿರಬಹುದು. ಅಪ್‌ಲೋಡ್ ಮಾಡುವ ಮೊದಲು ನಿಮ್ಮ CA ಯಿಂದ Annexure-III ನಮೂನೆ ಪಡೆಯಿರಿ.','आपका CA प्रमाणपत्र शायद इस बोली के माँगे गए प्रारूप में नहीं है। अपलोड से पहले अपने CA से Annexure-III प्रारूप लें।')});
+ r.push({id:'R8',k:CASE.master,t:'Corrigendum 1 changes delivery terms',st:'CHECK',pg:1,c:.72,q:'Corrigendum 1: <mark>delivery period revised</mark> (scanned page, read by OCR).',d:'Extraction confidence 72% is below the 85% gate, so a human must read this page.',x:T('Please read corrigendum page 1 yourself: the scan was unclear.','ತಿದ್ದುಪಡಿ ಪುಟ 1 ಅನ್ನು ನೀವೇ ಓದಿ: ಸ್ಕ್ಯಾನ್ ಸ್ಪಷ್ಟವಾಗಿಲ್ಲ.','कृपया शुद्धिपत्र पृष्ठ 1 स्वयं पढ़ें: स्कैन साफ नहीं है।')});
+ r.push({id:'R9',t:'OEM authorisation letter',st:res?'CHECK':'NA',pg:6,c:.92,q:'Resellers must upload <mark>OEM authorisation</mark> for the offered product.',d:res?'Reseller: upload an OEM authorisation letter.':'Not needed: you are the manufacturer.',x:T(res?'Get an authorisation letter from the manufacturer.':'Not needed for manufacturers.',res?'ತಯಾರಕರಿಂದ ಅಧಿಕಾರ ಪತ್ರ ಪಡೆಯಿರಿ.':'ತಯಾರಕರಿಗೆ ಅಗತ್ಯವಿಲ್ಲ.',res?'निर्माता से प्राधिकरण पत्र लें।':'निर्माताओं के लिए आवश्यक नहीं।')});
+ return {r,close,end,avg};
+}
+const LBL={PASS:'Pass',FAIL:'Blocker',CHECK:'Check',NA:'N/A'};
+function render(){
+ const {r,close,end}=evaluate();const n=k=>r.filter(x=>x.st===k).length;const f=n('FAIL'),c=n('CHECK'),p=n('PASS');
+ $('vtitle').textContent=f?`Not ready to submit: fix ${f} blocker${f>1?'s':''} first`:c?`Nearly ready: ${c} item${c>1?'s':''} to check`:'Ready for your final review';
+ $('bidmeta').innerHTML=`<b>Sample Bid S-0142</b>, CNC-machined brackets, 68 pages + ATC. Estimated value <b>₹35 lakh</b>, EMD ₹70,000. Closes <b>${fmt(close)}</b>; bid validity ${S.validity} days (to ${fmt(end)}). Seller: ${esc(V.name)}.`;
+ $('tally').innerHTML=`<div class="tile t-bad"><strong>${f}</strong><span>blockers</span></div><div class="tile t-chk"><strong>${c}</strong><span>to check</span></div><div class="tile t-ok"><strong>${p}</strong><span>passed</span></div>`;
+ if(sel>=r.length)sel=0;
+ $('rows').innerHTML=r.map((x,i)=>`<div class="row${i===sel?' sel':''}" data-i="${i}" role="button" tabindex="0"><span class="pill p-${x.st}">${LBL[x.st]}</span><div class="body"><h3>${esc(x.t)}</h3><p>${esc(x.d)}</p></div><span class="cite">${x.id} · Bid p.${x.pg}</span><label class="rev"><input type="checkbox" data-k="${esc(x.t)}" ${reviewed[x.t]?'checked':''}> Seller reviewed</label></div>`).join('');
+ const x=r[sel],low=x.c<.85;
+ $('src').innerHTML=`<h2>${esc(x.t)}</h2><div class="conf">Extraction confidence <div class="bar"><i class="${low?'low':''}" style="width:${Math.round(x.c*100)}%"></i></div> ${Math.round(x.c*100)}%</div><div class="page"><div class="pg">Sample Bid S-0142, page ${x.pg} (verbatim quote, illustrative)</div>${x.q}</div><p class="explain ${lang}" lang="${lang}">${esc(x.x[lang])}</p>${lang!=='en'?'<p class="draftnote">Draft translation: team to verify.</p>':''}${x.k?`<p class="case"><b>Why this rule exists:</b> <a href="${x.k.u}" target="_blank" rel="noopener">${esc(x.k.t)}</a></p>`:''}<p class="legend">Rule ${x.id} computed this verdict, not the AI model. The model only found the clause and its page.</p>`;
+ renderVault(end);renderRules();renderPacket(r);renderOrders();
+}
+function renderVault(end){
+ const span=Math.max(days(t0,end)+60,365);
+ $('radar').innerHTML=V.docs.filter(d=>d.exp!=null).map(d=>{const left=d.exp,cls=addD(t0,left)<end?'bad':left<60?'warn':'';return `<div class="rr"><span>${esc(d.n)}</span><div class="track"><div class="fill ${cls}" style="width:${Math.min(100,left/span*100)}%"></div><div class="mk" style="left:${days(t0,end)/span*100}%"></div></div><span class="cite">${left} days left</span></div>`}).join('');
+ $('vaulttbl').innerHTML='<tr><th>Document</th><th>Extracted detail</th><th>Expires</th></tr>'+V.docs.map(d=>`<tr><td>${esc(d.n)}</td><td>${esc(d.note)}</td><td class="num">${d.exp==null?'No expiry':fmt(addD(t0,d.exp))}</td></tr>`).join('');
+}
+let built=false;
+function renderRules(){
+ if(!built){$('ctl').innerHTML=`<label>Seller type<span>Changes the EMD and OEM rules</span><select id="c-type"><option value="manufacturer">Manufacturer</option><option value="reseller">Reseller / trader</option></select></label><label>Minimum average turnover (₹ lakh)<span>From bid page 7</span><input id="c-turn" type="number" min="0" step="1"></label><label>Required experience (years)<span>From bid page 7</span><input id="c-exp" type="number" min="0" step="0.5"></label><label>Bid validity (days)<span>From bid page 1</span><input id="c-val" type="number" min="0" step="10"></label><label>Buyer allows MSE turnover relaxation<span class="tg"><input id="c-tr" type="checkbox"> On</span></label><label>Buyer allows MSE experience relaxation<span class="tg"><input id="c-er" type="checkbox"> On</span></label>`;built=true;
+  const bind=(id,k,fn)=>$(id).addEventListener('input',e=>{S[k]=fn(e.target);$('log').textContent=`Rule input "${k}" changed: matrix re-evaluated at ${new Date().toLocaleTimeString('en-IN')}.`;render()});
+  bind('c-type','sellerType',e=>e.value);bind('c-turn','minTurn',e=>+e.value||0);bind('c-exp','reqExp',e=>+e.value||0);bind('c-val','validity',e=>+e.value||0);bind('c-tr','turnRelax',e=>e.checked);bind('c-er','expRelax',e=>e.checked)}
+ $('c-type').value=S.sellerType;$('c-turn').value=S.minTurn;$('c-exp').value=S.reqExp;$('c-val').value=S.validity;$('c-tr').checked=S.turnRelax;$('c-er').checked=S.expRelax;
+ $('ruletbl').innerHTML='<tr><th>Rule</th><th>Logic (deterministic)</th><th>Source</th></tr>'+[['R1 Identity','normalise(name) equal across PAN, GST, Udyam','Bid p.2'],['R2 EMD waiver','seller_type = manufacturer AND udyam valid','Bid p.3'],['R3 Bid security','EMD waived ⇒ signed declaration present','Bid p.3'],['R4 Cert validity','cert_expiry ≥ closing + bid_validity','Bid p.5'],['R5 Turnover','avg(last 3 FY) ≥ threshold OR relaxation on','Bid p.7'],['R6 Experience','years ≥ required OR relaxation on','Bid p.7'],['R7 UDIN','CA certificate has UDIN','Bid p.8'],['R8 Low confidence','extraction confidence < 85% ⇒ human check','Engine'],['R9 OEM letter','reseller ⇒ OEM authorisation present','Bid p.6'],['R10 Undertakings','every "bidder shall upload" undertaking in the bid ⇒ signed copy present','Bid p.4'],['R11 Cert matches clause','certificate format and head = clause wording ⇒ else human check','Bid p.8'],['W1 Payment clock','unpaid after acceptance + agreed days (max 45) ⇒ interest at 3 × RBI bank rate, monthly rests','MSMED Act s.15–16']].map(a=>`<tr><td>${a[0]}</td><td>${a[1]}</td><td>${a[2]}</td></tr>`).join('');
+}
+function renderPacket(r){
+ const st=k=>(r.find(x=>x.t.startsWith(k))||{}).st;
+ const items=[['Udyam certificate','ready'],['GST registration','ready'],['CA turnover certificate with UDIN',st('CA certificate matches')==='CHECK'?'ask your CA for the Annexure-III version':'ready'],['Signed undertakings (3 required)',st('All mandatory')==='FAIL'?'1 missing: sign the drafted "no near relative" undertaking':'ready'],['Past work orders','ready'],['ISO 9001 certificate',st('ISO')==='FAIL'?'renew before upload':'ready'],['BIS licence','ready'],[S.sellerType==='reseller'?'EMD payment proof (₹70,000)':'Signed Bid Security Declaration',S.sellerType==='reseller'?'seller to arrange':'draft: needs signature and stamp'],...(S.sellerType==='reseller'?[['OEM authorisation letter','missing']]:[]),['Technical compliance sheet (no prices inside)','ready']];
+ $('packet').innerHTML=items.map(a=>`<li><b>${esc(a[0])}</b>: ${esc(a[1])}</li>`).join('');
+ $('copy').onclick=async()=>{try{await navigator.clipboard.writeText(items.map((a,i)=>`${i+1}. ${a[0]}: ${a[1]}`).join('\n'));$('copylog').textContent='Copied.'}catch(e){$('copylog').textContent='Copy was blocked; select the list instead.'}};
+}
+const P=window.PayLaw;
+const O0={amt:1240000,acc:60,agreed:45,br:5.50,size:'small',activity:'manufacturer',before:true};let O={...O0},obuilt=false;
+const inr=n=>'₹'+Math.round(n).toLocaleString('en-IN');
+const OST={done:['p-PASS','Done'],late:['p-FAIL','Overdue'],next:['p-CHECK','Do now'],soon:['p-NA','Upcoming']};
+const EST={ok:['p-PASS','OK'],risk:['p-CHECK','At risk'],no:['p-FAIL','Blocks claim']};
+const EVT={ok:['t-ok','Yes'],risk:['t-chk','At risk'],no:['t-bad','No']};
+function renderOrders(){
+ if(!obuilt){$('octl').innerHTML=`<label>Invoice amount (₹)<span>From your GeM invoice</span><input id="o-amt" type="number" min="0" step="1000"></label><label>Days since acceptance (CRAC)<span>Change it to watch both clocks move</span><input id="o-acc" type="number" min="0" step="1"></label><label>Agreed payment days<span>From your contract. The MSMED Act caps it at 45. Leave blank if nothing was agreed (then 15 days)</span><input id="o-agr" type="number" min="0" max="45" step="1"></label><label>RBI Bank Rate (%)<span>Repo 5.25% + 0.25 (RBI, 5 Aug 2026). Check rbi.org.in</span><input id="o-br" type="number" min="0" step="0.05"></label><label>Enterprise size (from Udyam)<span>Check E1</span><select id="o-size"><option value="micro">Micro</option><option value="small">Small</option><option value="medium">Medium</option></select></label><label>Main activity (from Udyam)<span>Check E2</span><select id="o-act"><option value="manufacturer">Manufacturing</option><option value="services">Services</option><option value="trader">Retail or wholesale trade</option></select></label><label>Udyam dated before the order<span class="tg"><input id="o-bef" type="checkbox"> Yes</span></label>`;obuilt=true;
+  const ob=(id,k,fn,ev)=>$(id).addEventListener(ev||'input',e=>{O[k]=fn(e.target);renderOrders()});
+  ob('o-amt','amt',e=>Math.max(0,+e.value||0));ob('o-acc','acc',e=>Math.max(0,+e.value||0));ob('o-agr','agreed',e=>e.value===''?'':Math.min(45,Math.max(0,+e.value||0)));ob('o-br','br',e=>Math.max(0,+e.value||0));
+  ob('o-size','size',e=>e.value,'change');ob('o-act','activity',e=>e.value,'change');ob('o-bef','before',e=>e.checked,'change');
+  $('o-reset').addEventListener('click',()=>{O={...O0};$('o-log').textContent='Sample reset.';renderOrders()});
+  const cp=(btn,src,what)=>$(btn).addEventListener('click',async()=>{try{await navigator.clipboard.writeText($(src).textContent);$('o-log').textContent=what+' copied. You send or file it yourself.'}catch(e){$('o-log').textContent='Copy was blocked; select the text instead.'}});
+  cp('o-copy1','o-rem','Reminder');cp('o-copy2','o-sam','Summary');
+  $('osrc').innerHTML=Object.values(P.SOURCES).map(s=>`<li><a href="${s.u}" target="_blank" rel="noopener">${esc(s.t)}</a></li>`).join('')}
+ const setv=(id,v)=>{if(document.activeElement!==$(id))$(id).value=v};setv('o-amt',O.amt);setv('o-acc',O.acc);setv('o-agr',O.agreed);setv('o-br',O.br);$('o-size').value=O.size;$('o-act').value=O.activity;$('o-bef').checked=O.before;
+ const g=P.gemClock(O.acc),M=P.msmedClock(O.amt,O.acc,O.agreed,O.br),E=P.entitlement({size:O.size,activity:O.activity,udyamBeforeOrder:O.before});
+ const late=M.late,int=M.interest,claim=E.verdict!=='no',full=Math.floor(late/30),rem=late%30,m=M.monthlyRate;
+ const acc=addD(t0,-O.acc),gdue=addD(acc,g.dueAfterDays),due=addD(acc,M.dueDays),ord=addD(acc,-35),epbg=addD(ord,9),ddue=addD(acc,-5),deliv=addD(acc,-8),inv=addD(acc,1);
+ const t1=g.late?`<div class="tile t-bad"><strong>${g.late} days</strong><span>past GeM's 10-day rule</span></div>`:`<div class="tile t-ok"><strong>${g.daysLeft}</strong><span>days left under GeM's 10-day rule</span></div>`;
+ const t2=!claim?`<div class="tile t-bad"><strong>₹0</strong><span>MSMED interest: not available to medium enterprises</span></div>`:late?`<div class="tile t-chk"><strong>${inr(int)}</strong><span>MSMED interest for you so far (estimate)</span></div>`:`<div class="tile t-ok"><strong>${M.daysLeft}</strong><span>days until MSMED interest starts</span></div>`;
+ $('otally').innerHTML=t1+t2+`<div class="tile ${EVT[E.verdict][0]}"><strong>${EVT[E.verdict][1]}</strong><span>can you claim interest?</span></div>`;
+ const warn=E.verdict==='risk'?T(' Check the warnings below first.',' ಮೊದಲು ಕೆಳಗಿನ ಎಚ್ಚರಿಕೆಗಳನ್ನು ನೋಡಿ.',' पहले नीचे दी गई चेतावनियाँ देखें।'):T('','','');
+ const ex=!g.late?T(`Payment is not due yet. GeM's 10-day rule has ${g.daysLeft} days left. Nothing to do.`,`ಪಾವತಿ ಇನ್ನೂ ಬಾಕಿಯಿಲ್ಲ. GeM ನ 10 ದಿನಗಳ ನಿಯಮದಲ್ಲಿ ಇನ್ನೂ ${g.daysLeft} ದಿನಗಳಿವೆ. ಈಗ ಏನೂ ಮಾಡಬೇಕಿಲ್ಲ.`,`भुगतान अभी देय नहीं है। GeM के 10 दिन के नियम में ${g.daysLeft} दिन बाकी हैं। अभी कुछ करने की ज़रूरत नहीं।`)
+  :!claim?T(`Payment is late, but a medium enterprise cannot claim MSMED interest. Send the reminder and raise a payment-delay incident on GeM.`,`ಪಾವತಿ ತಡವಾಗಿದೆ, ಆದರೆ ಮಧ್ಯಮ ಉದ್ಯಮಗಳು MSMED ಬಡ್ಡಿ ಕೇಳಲು ಸಾಧ್ಯವಿಲ್ಲ. ನೆನಪಿನ ಪತ್ರ ಕಳುಹಿಸಿ ಮತ್ತು GeM ನಲ್ಲಿ ಪಾವತಿ ವಿಳಂಬದ ದೂರು ದಾಖಲಿಸಿ.`,`भुगतान देर से है, लेकिन मध्यम उद्यम MSMED ब्याज का दावा नहीं कर सकते। याद-पत्र भेजें और GeM पर भुगतान में देरी की शिकायत दर्ज करें।`)
+  :!late?T(`The buyer is ${g.late} days past GeM's 10-day rule. Send a polite reminder, or raise a payment-delay incident on GeM. Your MSMED interest starts in ${M.daysLeft} days.`,`ಖರೀದಿದಾರರು GeM ನ 10 ದಿನಗಳ ನಿಯಮವನ್ನು ${g.late} ದಿನ ಮೀರಿದ್ದಾರೆ. ವಿನಮ್ರ ನೆನಪಿನ ಪತ್ರ ಕಳುಹಿಸಿ, ಅಥವಾ GeM ನಲ್ಲಿ ಪಾವತಿ ವಿಳಂಬದ ದೂರು ದಾಖಲಿಸಿ. ನಿಮ್ಮ MSMED ಬಡ್ಡಿ ${M.daysLeft} ದಿನಗಳಲ್ಲಿ ಶುರುವಾಗುತ್ತದೆ.`,`खरीदार GeM के 10 दिन के नियम से ${g.late} दिन आगे निकल चुका है। विनम्र याद-पत्र भेजें, या GeM पर भुगतान में देरी की शिकायत दर्ज करें। आपका MSMED ब्याज ${M.daysLeft} दिन में शुरू होगा।`)
+  :T(`Payment is ${late} days past the MSMED limit. About ${inr(int)} of interest is building up for you. Send the reminder; if it is still unpaid, file on MSME Samadhaan.`,`ಪಾವತಿ MSMED ಮಿತಿಯನ್ನು ${late} ದಿನ ಮೀರಿದೆ. ನಿಮಗೆ ಸುಮಾರು ${inr(int)} ಬಡ್ಡಿ ಸೇರುತ್ತಿದೆ. ನೆನಪಿನ ಪತ್ರ ಕಳುಹಿಸಿ; ಆಗಲೂ ಪಾವತಿಯಾಗದಿದ್ದರೆ MSME ಸಮಾಧಾನ್‌ನಲ್ಲಿ ಅರ್ಜಿ ಸಲ್ಲಿಸಿ.`,`भुगतान MSMED सीमा से ${late} दिन ऊपर हो गया है। आपके लिए लगभग ${inr(int)} ब्याज जुड़ रहा है। याद-पत्र भेजें; फिर भी भुगतान न हो तो MSME समाधान पर आवेदन करें।`);
+ $('oexplain').className='explain '+lang;$('oexplain').lang=lang;$('oexplain').textContent=ex[lang]+(claim&&g.late?warn[lang]:'');$('odraft').textContent=lang!=='en'?'Draft translation: team to verify.':'';
+ const items=[[ord,'Order placed on GeM (sample contract GEMC-S-0097, 400 CNC-machined brackets)','done'],[epbg,'Performance security (ePBG) uploaded','done'],[ddue,`Delivery due: delivered ${fmt(deliv)}, on time`,'done'],[acc,'Goods accepted: inspection and acceptance certificate (CRAC) issued','done'],[inv,'Invoice INV-0418 uploaded on GeM','done'],
+  [gdue,"GeM clock: buyer pays within 10 days of CRAC (Ministry of Finance OM, 3 Jul 2020)",g.late?'late':'soon'],
+  ...(g.late?[[addD(gdue,1),'GeM penalty starts: 1% a month, kept by GeM, not paid to you. You can raise a "Delay in payment post CRAC" incident on GeM','late']]:[]),
+  [due,`MSMED clock: payment limit, ${M.dueDays} days after acceptance${O.agreed===''?' (nothing agreed, so 15 days)':''}`,late?'late':'soon'],
+  ...(late&&claim?[[addD(due,1),'Your MSMED interest starts: compound, monthly rests, 3 × RBI Bank Rate','late']]:[]),
+  ...(g.late?[[t0,late&&claim?'Today: send the reminder below. If still unpaid, file on MSME Samadhaan yourself':'Today: send the polite reminder below, or raise the GeM incident','next']]:[])];
+ items.sort((a,b)=>a[0]-b[0]);
+ $('otl').innerHTML=items.map(a=>`<div class="orow"><time>${fmt(a[0])}</time><span>${esc(a[1])}</span><span class="pill ${OST[a[2]][0]}">${OST[a[2]][1]}</span></div>`).join('');
+ $('oent').innerHTML=E.checks.map(c=>`<div class="orow"><time>${c.id}</time><span><b>${esc(c.label)}.</b> ${esc(c.why)} <a href="${c.src.u}" target="_blank" rel="noopener">Source</a></span><span class="pill ${EST[c.status][0]}">${EST[c.status][1]}</span></div>`).join('');
+ $('ocalc').textContent=!claim?'No MSMED interest: medium enterprises are not covered by Chapter V of the Act.':late?`${inr(O.amt)} × [(1 + ${(m*100).toFixed(3)}%)^${full} full month${full===1?'':'s'} × (1 + ${rem}/30 × ${(m*100).toFixed(3)}%) − 1] = ${inr(int)}. Monthly rate = 3 × ${O.br}% ÷ 12. Interest runs from the day after the MSMED limit (s.16). Estimate only: check with your CA.`:'No MSMED interest yet: the payment limit has not passed.';
+ const alt=P.msmedClock(O.amt,O.acc,10,O.br);
+ $('oscen').hidden=!claim||M.dueDays<=10;
+ $('oscen').innerHTML=`<b>Which date applies?</b> GeM's terms say 10 days. If your CA agrees that counts as the agreed date under s.15, interest runs from day 11: about ${inr(alt.interest)} so far, against ${inr(int)} on the ${M.dueDays}-day limit. GeM-Ready shows the lower figure until your CA confirms.`;
+ const msLine=claim&&late?`\n\nAs a registered micro/small enterprise (Udyam: UDYAM-KR-00-SAMPLE), we also note that under Sections 15 and 16 of the MSMED Act, 2006, payment after ${fmt(due)} carries compound interest at three times the RBI Bank Rate.`:'';
+ $('o-rem').textContent=g.late?`Subject: Payment for GeM contract GEMC-S-0097 (invoice INV-0418)\n\nDear Sir/Madam,\n\nWe supplied 400 CNC-machined brackets against GeM contract GEMC-S-0097. The goods were accepted on ${fmt(acc)} (CRAC issued), and our invoice INV-0418 for ${inr(O.amt)} was uploaded on ${fmt(inv)}.\n\nUnder GeM's terms, payment is due within 10 days of CRAC (Ministry of Finance OM No. F.6/18/2019-PPD, 3 July 2020), that is by ${fmt(gdue)}. It is now ${g.late} days overdue.${msLine}\n\nWe request you to release the payment at the earliest.\n\nRegards,\n${V.name.replace(' (fictional)','')}`:'Nothing to send yet: the payment is not due.';
+ $('o-sam').textContent=!claim?'MSME Samadhaan is only for micro and small enterprises. Raise a "Delay in payment post CRAC generation" incident on GeM instead.':`Buyer: Sample central PSU, Bengaluru (fictional)\nContract: GEMC-S-0097, placed ${fmt(ord)}\nInvoice: INV-0418, ${inr(O.amt)}, uploaded ${fmt(inv)}\nGoods accepted (CRAC): ${fmt(acc)}\nMSMED payment limit: ${fmt(due)} (${M.dueDays} days)\nDays past the limit: ${late}\nInterest estimate: ${inr(int)} (3 × ${O.br}% Bank Rate, monthly rests; check with your CA)\nUdyam: UDYAM-KR-00-SAMPLE (${O.size}, ${O.activity}, ${O.before?'registered before the order':'registered after the order'})\nChecks: ${E.checks.map(c=>c.id+' '+EST[c.status][1]).join(', ')}\n\nFile it yourself at samadhaan.msme.gov.in.`;
+}
+$('rows').addEventListener('click',e=>{const cb=e.target.closest('input[type=checkbox]');if(cb){reviewed[cb.dataset.k]=cb.checked;return}if(e.target.closest('label'))return;const row=e.target.closest('.row');if(row){sel=+row.dataset.i;render()}});
+$('rows').addEventListener('keydown',e=>{const row=e.target.closest('.row');if(row&&(e.key==='Enter'||e.key===' ')&&e.target===row){e.preventDefault();sel=+row.dataset.i;render()}});
+document.querySelectorAll('.lang button').forEach(b=>b.addEventListener('click',()=>{lang=b.dataset.lang;document.querySelectorAll('.lang button').forEach(o=>o.setAttribute('aria-pressed',o===b));render()}));
+$('reset').addEventListener('click',()=>{S={...DEF};$('log').textContent='Sample reset.';render()});
+const views=['journey','check','vault','rules','packet','orders'];
+function route(){const h=location.hash.slice(1),v=views.includes(h)?h:'check';views.forEach(k=>$('v-'+k).classList.toggle('on',k===v));$('verdictband').hidden=v==='orders';document.querySelectorAll('nav.tabs a').forEach(a=>{if(a.dataset.v===v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')})}
+addEventListener('hashchange',route);
+render();route();
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,80 @@
+// Run with: node --test
+// Each test names the rule and the source it is checked against.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const P = require('../paylaw.js');
+
+const near = (a, b, tol = 0.005) => assert.ok(Math.abs(a - b) <= tol, `${a} is not within ${tol} of ${b}`);
+
+test('GeM rule: the Ministry of Finance worked example (OM F.6/18/2019-PPD, 3 Jul 2020)', () => {
+  // "if CRAC is generated on the 1st day of a month and payment is made ... on the 20th day ...
+  //  interest for 10 days will be charged ... 10/30 multiplied by 1% i.e. 0.33%"
+  const g = P.gemClock(20 - 1);
+  assert.equal(g.late, 10);
+  near(g.penalPct, 0.333, 0.001);
+});
+
+test('GeM rule: on time up to the 10th calendar day, late from the 11th', () => {
+  assert.equal(P.gemClock(9).late, 0);   // paid on the 10th
+  assert.equal(P.gemClock(10).late, 1);  // paid on the 11th
+  assert.equal(P.gemClock(0).daysLeft, 9);
+});
+
+test('GeM rule: the 1% penalty is not paid to the seller (OM para 3)', () => {
+  assert.equal(P.gemClock(40).paidToSeller, false);
+});
+
+test('MSMED s.15 and s.2(b): agreed days capped at 45, with 15 days if nothing was agreed', () => {
+  assert.equal(P.msmedDueDays(''), 15);
+  assert.equal(P.msmedDueDays(undefined), 15);
+  assert.equal(P.msmedDueDays(30), 30);
+  assert.equal(P.msmedDueDays(90), 45);
+});
+
+test('MSMED s.16: no interest before the limit', () => {
+  assert.equal(P.msmedInterest(100000, 0, 6), 0);
+  assert.equal(P.msmedClock(100000, 45, 45, 6).interest, 0);
+});
+
+test('MSMED s.16: 3 x Bank Rate, monthly rests (6% Bank Rate means 1.5% a month)', () => {
+  near(P.msmedInterest(100000, 30, 6), 1500);           // one full month
+  near(P.msmedInterest(100000, 60, 6), 3022.5);         // compounding: 100000 x (1.015^2 - 1)
+  near(P.msmedInterest(100000, 45, 6), 2261.25);        // 1.5 months: 1.015 x (1 + 0.0075) - 1
+});
+
+test('Prototype sample: Rs 12.4 lakh, 60 days after CRAC, 45 agreed, 5.50% Bank Rate', () => {
+  const m = P.msmedClock(1240000, 60, 45, 5.5);
+  assert.equal(m.late, 15);
+  near(m.interest, 8525);                               // 1240000 x (0.01375 x 15/30)
+  assert.equal(P.gemClock(60).late, 51);
+});
+
+test('Entitlement E1: a medium enterprise cannot claim (s.2(n))', () => {
+  const e = P.entitlement({ size: 'medium', activity: 'manufacturer', udyamBeforeOrder: true });
+  assert.equal(e.verdict, 'no');
+  assert.equal(e.checks[0].status, 'no');
+});
+
+test('Entitlement E2: a trader is flagged (MSME Ministry OM, 2 Jul 2021)', () => {
+  const e = P.entitlement({ size: 'micro', activity: 'trader', udyamBeforeOrder: true });
+  assert.equal(e.verdict, 'risk');
+  assert.equal(e.checks[1].status, 'risk');
+});
+
+test('Entitlement E3: Udyam after the order is flagged (Silpi Industries, SC 2021)', () => {
+  const e = P.entitlement({ size: 'small', activity: 'services', udyamBeforeOrder: false });
+  assert.equal(e.verdict, 'risk');
+  assert.equal(e.checks[2].status, 'risk');
+});
+
+test('Entitlement: micro manufacturer registered before the order passes all three', () => {
+  const e = P.entitlement({ size: 'micro', activity: 'manufacturer', udyamBeforeOrder: true });
+  assert.equal(e.verdict, 'ok');
+});
+
+test('Every source has a title and an https link', () => {
+  for (const s of Object.values(P.SOURCES)) {
+    assert.ok(s.t.length > 10);
+    assert.match(s.u, /^https:\/\//);
+  }
+});

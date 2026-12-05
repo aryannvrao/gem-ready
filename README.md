@@ -1,0 +1,65 @@
+# GeM-Ready
+
+**Other tools help you bid. GeM-Ready makes sure you get paid, in your language.**
+
+GeM-Ready is a prototype for small sellers on India's Government e-Marketplace (GeM). It does two jobs:
+
+1. **Bid check (before you bid).** It reads a bid document and your company documents. Then it flags what would get you disqualified, citing the page, quoting the clause word for word, and naming the real court case each rule comes from.
+2. **Order-to-payment guard (after you win).** It runs two payment clocks from the day your goods are accepted (CRAC). It checks whether you can claim late-payment interest at all, estimates that interest, and drafts a polite reminder and an MSME Samadhaan summary. You send or file these yourself.
+
+Explanations are in English, Kannada and Hindi. The Kannada and Hindi lines are draft translations for the team to verify.
+
+Open `index.html` in a browser, or serve the folder:
+
+```
+python -m http.server 8765
+```
+
+All sellers, bids and orders in the prototype are fictional.
+
+## What GeM-Ready never does
+
+- Log in to or scrape the GeM portal.
+- Set or suggest a price.
+- Submit a bid.
+- Sign with your Digital Signature Certificate (DSC).
+- Contact a buyer or file a claim for you.
+
+Final review, DSC signing and portal upload stay 100% with the seller.
+
+## Why the payment guard is different
+
+As of 5 Dec 2026, we read the public features and pricing pages of five Indian tender tools: BidCompass, ClearBid, Grovia, TenderKosh and TenderTiger. Several offer eligibility checks. **None says it tracks a seller's order after award, runs a payment clock, or calculates MSMED Act interest.** That claim is provisional: it rests on public pages, not on using the products.
+
+## The law behind the payment guard
+
+Every rule is in [`paylaw.js`](paylaw.js) and cites its source.
+
+| Rule | What it means for the seller | Source |
+| --- | --- | --- |
+| GeM 10-day rule | The buyer pays within 10 calendar days of CRAC. After that, 1% a month penal interest applies, but GeM keeps it in its own account and **does not pay it to the seller**. | Ministry of Finance OM No. F.6/18/2019-PPD, 3 Jul 2020 ([copy](https://www.staffnews.in/2020/07/charging-of-interest-on-delayed-payments-in-government-e-marketplace-gem.html)) |
+| GeM incident | A seller can raise a "Delay in payment post CRAC generation" incident against the buyer once payment is more than 10 days late. | [GeM Incident Management policy v14.1](https://assets-bg.gem.gov.in/resources/pdf/incident_management_policy_v14.1.pdf) |
+| MSMED limit | Payment is due within the agreed period, capped at 45 days, or within 15 days if nothing was agreed. | [MSMED Act 2006](https://prsindia.org/files/bills_acts/acts_parliament/2006/the-micro-small-and-medium-enterprises-development-act-2006.pdf), s.2(b), s.15 |
+| MSMED interest | Compound interest with monthly rests at 3 × the RBI Bank Rate. This is the money that is actually owed to the seller. | MSMED Act s.16 |
+| E1: size | Only micro and small enterprises can claim. Medium enterprises cannot. | MSMED Act s.2(n) |
+| E2: traders | Retail and wholesale traders on Udyam get priority-sector lending benefits only, so they are flagged as at risk. | [MSME Ministry OM, 2 Jul 2021, via RBI](https://www.rbi.org.in/Scripts/NotificationUser.aspx?Id=12126&Mode=0) |
+| E3: timing | Udyam registration after the contract can bar the claim (Silpi Industries, SC 2021; Mahakali Foods, SC 2023). A larger bench is reviewing this (NBCC, SC 2025). | [LiveLaw explainer](https://www.livelaw.in/articles/register-msmes-arbitration-act-287903) |
+
+**Open question for a CA or lawyer:** if GeM's 10-day term counts as the "agreed date" under s.15, MSMED interest runs from day 11, not day 46. The prototype shows both figures and uses the lower one by default.
+
+## Proof: tests
+
+```
+node --test
+```
+
+[`tests/paylaw.test.js`](tests/paylaw.test.js) checks the payment maths against the Ministry of Finance's own worked example. CRAC on the 1st and payment on the 20th must give 10 days of interest at 10/30 × 1% = 0.33%. The tests also cover the 45-day cap, the 15-day default, monthly compounding and all three claim checks. They run on every push through GitHub Actions.
+
+## Status
+
+- This is a sprint prototype, not a product.
+- **No GeM seller has used it yet.**
+- The interest figure is an estimate. Confirm with your CA before you file.
+- The RBI Bank Rate default (5.50%) is repo 5.25% + 0.25%, from the RBI decision of 5 Aug 2026. Check rbi.org.in for today's rate.
+
+Team 5 Arsenal, Atria University BYOX Sprint.
