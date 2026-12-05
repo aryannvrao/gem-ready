@@ -67,7 +67,20 @@ L2 to L4 need the seller to be micro or small. For a company buyer, the reminder
 node --test
 ```
 
-[`tests/paylaw.test.js`](tests/paylaw.test.js) checks the payment maths against the Ministry of Finance's own worked example. CRAC on the 1st and payment on the 20th must give 10 days of interest at 10/30 × 1% = 0.33%. The tests also cover the 45-day cap, the 15-day default, monthly compounding and all three claim checks. They run on every push through GitHub Actions.
+29 tests, run on every push by GitHub Actions.
+
+- **Payment law** ([`tests/paylaw.test.js`](tests/paylaw.test.js), 17 tests): the payment maths is checked against the Ministry of Finance's own worked example. CRAC on the 1st and payment on the 20th must give 10 days of interest at 10/30 × 1% = 0.33%. The tests also cover the 45-day cap, the 15-day default, monthly compounding, the three claim checks and the buyer levers.
+- **Bid rules** ([`tests/bidrules.test.js`](tests/bidrules.test.js), 12 tests): court-case regression tests. Each replays the facts of a real disqualification, so a change that would let a known failure slip through breaks the build.
+
+| Rule | Real case it is tested against | What must happen |
+| --- | --- | --- |
+| R2 EMD waiver | Glomet Corp v. UoI, Delhi HC, 2025 | A trader claiming the MSE EMD exemption is a blocker |
+| R6 Experience | Trijal Construction v. UoI, Patna HC, 2026 | Years not backed by work orders fail, even if enough |
+| R8 Low confidence | Master Enterprise v. FCI, Gujarat HC, 2025 | An unreadable page goes to a human, never an automatic pass |
+| R10 Undertakings | Travel Service v. UoI, Gauhati HC, 2026 | One missing undertaking is a blocker, and it is named |
+| R11 Certificate format | Bothra Shipping v. UoI, Delhi HC, 2026 | A CA certificate in the wrong format is never passed silently |
+
+The bid rules live in [`bidrules.js`](bidrules.js). The AI model only finds a clause, its page and its exact words; these functions decide the verdict. A quote is trusted only if it appears word for word on the page.
 
 ## Status
 
