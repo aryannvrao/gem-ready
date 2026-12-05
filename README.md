@@ -1,6 +1,10 @@
 # GeM-Ready
 
+[![tests](https://github.com/aryannvrao/gem-ready/actions/workflows/test.yml/badge.svg)](https://github.com/aryannvrao/gem-ready/actions/workflows/test.yml)
+
 **Other tools help you bid. GeM-Ready makes sure you get paid, in your language.**
+
+**Try it:** [aryannvrao.github.io/gem-ready](https://aryannvrao.github.io/gem-ready/). The **Proof** tab puts the competitor comparison, the tests and what we have not proven yet on one page.
 
 GeM-Ready is a prototype for small sellers on India's Government e-Marketplace (GeM). It does two jobs:
 

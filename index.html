@@ -151,6 +151,7 @@ footer{border-top:1px solid var(--line);padding-block:20px 32px;color:var(--mute
     <a href="#rules" data-v="rules">Rules (live edit)</a>
     <a href="#packet" data-v="packet">Submission packet</a>
     <a href="#orders" data-v="orders">Order to payment</a>
+    <a href="#proof" data-v="proof">Proof</a>
   </nav>
   <section class="view" id="v-journey">
     <h2>User journey: one bid, from GeM alert to upload</h2>
@@ -234,6 +235,38 @@ footer{border-top:1px solid var(--line);padding-block:20px 32px;color:var(--mute
     <h3>Sources behind every number on this page</h3>
     <ul class="legend" id="osrc"></ul>
     <p class="legend">The calculator's maths is checked by automated tests against the Ministry of Finance's own worked example (tests/paylaw.test.js). Estimate only: confirm with your CA before you file.</p>
+  </section>
+  <section class="view" id="v-proof">
+    <h2>Why GeM-Ready stands out, and how we know</h2>
+    <p class="legend">Everything here links to its source. Competitor rows come from their public home, features and pricing pages, read on 5 Dec 2026. Nobody on the team has used their products. "Not seen" means we did not find it on their public pages, not that it is missing.</p>
+    <h3>Against five Indian tender tools</h3>
+    <div style="overflow-x:auto"><table style="min-width:720px">
+      <tr><th>What it does</th><th>GeM-Ready</th><th><a href="https://bidcompass.in/" target="_blank" rel="noopener">BidCompass</a></th><th><a href="https://clearbid.in/pricing" target="_blank" rel="noopener">ClearBid</a></th><th><a href="https://groviatender.com/features" target="_blank" rel="noopener">Grovia</a></th><th><a href="https://tenderkosh.com/" target="_blank" rel="noopener">TenderKosh</a></th><th><a href="https://www.tendertiger.com/Services/TenderServiceAndSolutions" target="_blank" rel="noopener">TenderTiger</a></th></tr>
+      <tr><td>Pre-bid eligibility check</td><td>Yes</td><td>Yes, ₹1,000 per tender</td><td>Yes, about ₹300 in credits</td><td>Yes, with evidence</td><td>Human service; software "coming soon"</td><td>Not seen</td></tr>
+      <tr><td>Tracks your order after you win, with GeM and MSMED payment clocks</td><td><b>Yes</b></td><td>Not seen</td><td>Not seen</td><td>Not seen (asks "Did you win?")</td><td>Not seen</td><td>Not seen</td></tr>
+      <tr><td>Checks whether you can claim MSMED interest (size, trader, Udyam date)</td><td><b>Yes</b></td><td>Not seen</td><td>Not seen</td><td>Not seen</td><td>Not seen</td><td>Not seen</td></tr>
+      <tr><td>Escalation ladder by buyer type: GeM incident, Form MSME-1, s.43B(h), TReDS, Samadhaan</td><td><b>Yes</b></td><td>Not seen</td><td>Not seen</td><td>Not seen</td><td>Not seen</td><td>Not seen</td></tr>
+      <tr><td>Rules tested against real court cases</td><td><b>Yes, 5 cases</b></td><td>Not seen</td><td>Not seen</td><td>Not seen</td><td>Not seen</td><td>Not seen</td></tr>
+      <tr><td>Kannada and Hindi explanations</td><td>Yes (draft translations)</td><td>Not seen</td><td>Not seen</td><td>Not seen</td><td>Not seen</td><td>Not seen</td></tr>
+      <tr><td>Stores your GeM portal password</td><td><b>Never</b></td><td>Offers to</td><td>Not seen</td><td>Its Chrome button never logs in</td><td>Not seen</td><td>Not seen</td></tr>
+    </table></div>
+    <p class="legend">Where GeM-Ready does not stand out: the pre-bid check alone. Grovia already has a vault with expiry tracking, eligibility with evidence and the same "never submits, signs or prices" promise. So we lead with the payment guard, and use the bid check to bring sellers in.</p>
+    <h3>Proof you can check yourself</h3>
+    <ul class="legend">
+      <li><b>37 automated tests</b> run on every change through GitHub Actions: <a href="https://github.com/aryannvrao/gem-ready/actions" target="_blank" rel="noopener">github.com/aryannvrao/gem-ready/actions</a>.</li>
+      <li>The payment maths matches the Ministry of Finance's own worked example: CRAC on the 1st and payment on the 20th gives 10 days of interest, 0.33%.</li>
+      <li>Five real disqualifications are replayed against the bid rules: Glomet (Delhi HC 2025), Trijal (Patna HC 2026), Master Enterprise (Gujarat HC 2025), Travel Service (Gauhati HC 2026) and Bothra (Delhi HC 2026).</li>
+      <li>Every legal rule and every figure cites its source: see the Order to payment tab.</li>
+      <li>The code is open: <a href="https://github.com/aryannvrao/gem-ready" target="_blank" rel="noopener">github.com/aryannvrao/gem-ready</a>.</li>
+    </ul>
+    <h3>What we have not proven yet</h3>
+    <ul class="legend">
+      <li><b>No GeM seller has used GeM-Ready yet</b>, so whether they would pay for it is unknown.</li>
+      <li>How often GeM orders in particular are paid late is unknown. The evidence we have is national.</li>
+      <li>Competitor claims come from their public pages only.</li>
+      <li>The Kannada and Hindi lines are draft translations that a native speaker still needs to check.</li>
+      <li>Two legal questions are open for a CA or lawyer: whether GeM's 10 days counts as the "agreed date" under MSMED s.15, and whether s.43B(h) reaches government departments.</li>
+    </ul>
   </section>
   <div class="guard"><b>What GeM-Ready never does:</b> log in to or scrape the GeM portal, set or suggest a price, submit a bid, sign with a DSC, or contact a buyer or file a claim for the seller. Every flag needs the seller's review tick.</div>
 </main>
@@ -367,8 +400,8 @@ $('rows').addEventListener('click',e=>{const cb=e.target.closest('input[type=che
 $('rows').addEventListener('keydown',e=>{const row=e.target.closest('.row');if(row&&(e.key==='Enter'||e.key===' ')&&e.target===row){e.preventDefault();sel=+row.dataset.i;render()}});
 document.querySelectorAll('.lang button').forEach(b=>b.addEventListener('click',()=>{lang=b.dataset.lang;document.querySelectorAll('.lang button').forEach(o=>o.setAttribute('aria-pressed',o===b));render()}));
 $('reset').addEventListener('click',()=>{S={...DEF};$('log').textContent='Sample reset.';render()});
-const views=['journey','check','vault','rules','packet','orders'];
-function route(){const h=location.hash.slice(1),v=views.includes(h)?h:'check';views.forEach(k=>$('v-'+k).classList.toggle('on',k===v));$('verdictband').hidden=v==='orders';document.querySelectorAll('nav.tabs a').forEach(a=>{if(a.dataset.v===v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')})}
+const views=['journey','check','vault','rules','packet','orders','proof'];
+function route(){const h=location.hash.slice(1),v=views.includes(h)?h:'check';views.forEach(k=>$('v-'+k).classList.toggle('on',k===v));$('verdictband').hidden=v==='orders'||v==='proof';document.querySelectorAll('nav.tabs a').forEach(a=>{if(a.dataset.v===v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')})}
 addEventListener('hashchange',route);
 render();route();
 }
