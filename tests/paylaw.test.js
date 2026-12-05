@@ -106,3 +106,33 @@ test('Buyer levers: a medium enterprise loses the micro-and-small-only levers', 
   assert.equal(s.L2, 'na'); assert.equal(s.L3, 'na'); assert.equal(s.L4, 'na');
   assert.equal(s.L1, 'now'); assert.equal(s.L5, 'ready');
 });
+
+test('Calendar: three deadlines on the dates the timeline shows (CRAC 6 Oct 2026, 45 days)', () => {
+  const ev = P.paymentEvents({ acceptedOn: new Date(2026, 9, 6), agreedDays: 45, contract: 'GEMC-S-0097' });
+  const d = e => [e.date.getFullYear(), e.date.getMonth() + 1, e.date.getDate()].join('-');
+  assert.deepEqual(ev.map(d), ['2026-10-15', '2026-10-16', '2026-11-21']);
+});
+
+test('Calendar: valid iCalendar text (CRLF, 3 events, all-day dates, 9 am alerts, stable UIDs)', () => {
+  const ev = P.paymentEvents({ acceptedOn: new Date(2026, 9, 6), agreedDays: 45, contract: 'GEMC-S-0097' });
+  const txt = P.ics(ev, new Date(Date.UTC(2026, 11, 5, 4, 0, 0)));
+  assert.ok(txt.startsWith('BEGIN:VCALENDAR\r\nVERSION:2.0\r\n'));
+  assert.ok(txt.endsWith('END:VCALENDAR\r\n'));
+  assert.equal((txt.match(/BEGIN:VEVENT/g) || []).length, 3);
+  assert.match(txt, /DTSTART;VALUE=DATE:20261015\r\n/);
+  assert.match(txt, /DTSTAMP:20261205T040000Z\r\n/);
+  assert.equal((txt.match(/TRIGGER:PT9H/g) || []).length, 3);
+  assert.match(txt, /UID:gemready-GEMC-S-0097-msmed@gem-ready/);
+  assert.ok(!/[^\r]\n/.test(txt), 'every line ends in CRLF');
+});
+
+test('Calendar: commas and semicolons escaped, and no line longer than 75 octets', () => {
+  const txt = P.ics([{ uid: 'x', date: new Date(2026, 0, 1), title: 'a, b; c', note: 'Rs 12,40,000; '.repeat(20) + '₹ ಕನ್ನಡ' }], new Date(0));
+  assert.ok(txt.includes('SUMMARY:a' + String.fromCharCode(92) + ', b' + String.fromCharCode(92) + '; c'));
+  for (const line of txt.split('\r\n')) assert.ok(Buffer.byteLength(line, 'utf8') <= 75, line);
+});
+
+test('Calendar: no agreed date means the MSMED event moves to day 16', () => {
+  const ev = P.paymentEvents({ acceptedOn: new Date(2026, 9, 6), agreedDays: '', contract: 'C1' });
+  assert.equal(ev[2].date.getDate(), 22); // 6 Oct + 16 days
+});

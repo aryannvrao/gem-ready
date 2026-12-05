@@ -114,6 +114,7 @@ section.view h4{font-size:15px;margin:0}
 .otl{display:grid;margin:6px 0 8px}
 .orow{display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr) auto;gap:4px 14px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);font-size:15px}
 .orow time{font-weight:700;font-variant-numeric:tabular-nums}
+@media(max-width:600px){.otally{grid-template-columns:minmax(0,1fr)}.otally .tile{display:flex;align-items:baseline;gap:10px}}
 .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(18em,1fr));gap:16px;margin-top:8px}
 pre.draft{white-space:pre-wrap;font:14px/1.5 "Schibsted Grotesk",system-ui,sans-serif;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin:8px 0 10px}
 footer{border-top:1px solid var(--line);padding-block:20px 32px;color:var(--mute);font-size:14px}
@@ -203,6 +204,7 @@ footer{border-top:1px solid var(--line);padding-block:20px 32px;color:var(--mute
     <h3>Two payment clocks, read from the order</h3>
     <p class="legend">GeM's rule says the buyer pays within 10 days of acceptance (CRAC). The MSMED Act's limit is 45 days at most. Only the MSMED clock earns interest for you: GeM's 1% a month penalty goes to a GeM account, not to the seller.</p>
     <div class="otl" id="otl"></div>
+    <p><button class="btn ghost" type="button" id="o-ics">Add these deadlines to my phone calendar</button></p>
     <h3>Can you claim interest? Three checks</h3>
     <div class="otl" id="oent"></div>
     <h3>Your levers against this buyer</h3>
@@ -215,7 +217,7 @@ footer{border-top:1px solid var(--line);padding-block:20px 32px;color:var(--mute
     <p class="case" id="oscen"></p>
     <h3>Drafts for you to send or file yourself</h3>
     <div class="two">
-      <div><h4>Polite payment reminder to the buyer</h4><pre class="draft" id="o-rem"></pre><button class="btn" type="button" id="o-copy1">Copy reminder</button></div>
+      <div><h4>Polite payment reminder to the buyer</h4><pre class="draft" id="o-rem"></pre><button class="btn" type="button" id="o-copy1">Copy reminder</button> <button class="btn ghost" type="button" id="o-share1">Share (WhatsApp, email…)</button></div>
       <div><h4>Summary for an MSME Samadhaan application</h4><pre class="draft" id="o-sam"></pre><button class="btn" type="button" id="o-copy2">Copy summary</button></div>
     </div>
     <p class="log" id="o-log"></p>
@@ -226,7 +228,7 @@ footer{border-top:1px solid var(--line);padding-block:20px 32px;color:var(--mute
   </section>
   <div class="guard"><b>What GeM-Ready never does:</b> log in to or scrape the GeM portal, set or suggest a price, submit a bid, sign with a DSC, or contact a buyer or file a claim for the seller. Every flag needs the seller's review tick.</div>
 </main>
-<footer><div class="wrap">GeM-Ready, Team 5 Arsenal, Atria University BYOX Sprint. Prototype v2 (5 Dec 2026): two payment clocks (GeM's 10-day rule and the MSMED Act limit), a three-check test of whether you can claim interest at all, the levers you have against this particular buyer (GeM incident, Samadhaan, Form MSME-1, s.43B(h), TReDS), and a source for every number. 29 automated tests back it: the payment maths is checked against the Ministry of Finance's own worked example, and the bid rules are replayed against the facts of five real court cases. All sellers, bids and orders are fictional. Kannada and Hindi lines are draft translations for the team to verify before any user test.</div></footer>
+<footer><div class="wrap">GeM-Ready, Team 5 Arsenal, Atria University BYOX Sprint. Prototype v2 (5 Dec 2026): two payment clocks (GeM's 10-day rule and the MSMED Act limit), a three-check test of whether you can claim interest at all, the levers you have against this particular buyer (GeM incident, Samadhaan, Form MSME-1, s.43B(h), TReDS), and a source for every number. 33 automated tests back it: the payment maths is checked against the Ministry of Finance's own worked example, and the bid rules are replayed against the facts of five real court cases. All sellers, bids and orders are fictional. Kannada and Hindi lines are draft translations for the team to verify before any user test.</div></footer>
 <script src="paylaw.js"></script>
 <script src="bidrules.js"></script>
 <script>
@@ -311,6 +313,8 @@ function renderOrders(){
   $('o-reset').addEventListener('click',()=>{O={...O0};$('o-log').textContent='Sample reset.';renderOrders()});
   const cp=(btn,src,what)=>$(btn).addEventListener('click',async()=>{try{await navigator.clipboard.writeText($(src).textContent);$('o-log').textContent=what+' copied. You send or file it yourself.'}catch(e){$('o-log').textContent='Copy was blocked; select the text instead.'}});
   cp('o-copy1','o-rem','Reminder');cp('o-copy2','o-sam','Summary');
+  $('o-ics').addEventListener('click',()=>{const txt=P.ics(P.paymentEvents({acceptedOn:addD(t0,-O.acc),agreedDays:O.agreed,contract:'GEMC-S-0097'}),new Date());const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'text/calendar'}));a.download='gem-ready-GEMC-S-0097.ics';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);$('o-log').textContent='Calendar file made. Open it to add 3 reminders: GeM day 10, GeM day 11 and the day MSMED interest starts.'});
+  $('o-share1').addEventListener('click',async()=>{const text=$('o-rem').textContent;if(navigator.share){try{await navigator.share({title:'Payment reminder',text});$('o-log').textContent='Shared. You chose who gets it.'}catch(e){$('o-log').textContent='Share cancelled.'}}else{window.open('https://wa.me/?text='+encodeURIComponent(text),'_blank','noopener');$('o-log').textContent='Opened WhatsApp with the draft. You choose who gets it and press send.'}});
   $('osrc').innerHTML=Object.values(P.SOURCES).map(s=>`<li><a href="${s.u}" target="_blank" rel="noopener">${esc(s.t)}</a></li>`).join('')}
  const setv=(id,v)=>{if(document.activeElement!==$(id))$(id).value=v};setv('o-amt',O.amt);setv('o-acc',O.acc);setv('o-agr',O.agreed);setv('o-br',O.br);$('o-size').value=O.size;$('o-act').value=O.activity;$('o-bef').checked=O.before;$('o-buy').value=O.buyer;$('o-big').checked=O.big;
  const g=P.gemClock(O.acc),M=P.msmedClock(O.amt,O.acc,O.agreed,O.br),E=P.entitlement({size:O.size,activity:O.activity,udyamBeforeOrder:O.before});

@@ -5,7 +5,7 @@
 GeM-Ready is a prototype for small sellers on India's Government e-Marketplace (GeM). It does two jobs:
 
 1. **Bid check (before you bid).** It reads a bid document and your company documents. Then it flags what would get you disqualified, citing the page, quoting the clause word for word, and naming the real court case each rule comes from.
-2. **Order-to-payment guard (after you win).** It runs two payment clocks from the day your goods are accepted (CRAC). It checks whether you can claim late-payment interest at all, estimates that interest, and drafts a polite reminder and an MSME Samadhaan summary. You send or file these yourself.
+2. **Order-to-payment guard (after you win).** It runs two payment clocks from the day your goods are accepted (CRAC). It checks whether you can claim late-payment interest at all, estimates that interest, and drafts a polite reminder and an MSME Samadhaan summary. You send or file these yourself. It can also put the deadlines in your phone calendar (an .ics file with 9 am alerts) and hand the reminder to WhatsApp or email through your phone's share sheet.
 
 Explanations are in English, Kannada and Hindi. The Kannada and Hindi lines are draft translations for the team to verify.
 
@@ -67,9 +67,9 @@ L2 to L4 need the seller to be micro or small. For a company buyer, the reminder
 node --test
 ```
 
-29 tests, run on every push by GitHub Actions.
+33 tests, run on every push by GitHub Actions.
 
-- **Payment law** ([`tests/paylaw.test.js`](tests/paylaw.test.js), 17 tests): the payment maths is checked against the Ministry of Finance's own worked example. CRAC on the 1st and payment on the 20th must give 10 days of interest at 10/30 × 1% = 0.33%. The tests also cover the 45-day cap, the 15-day default, monthly compounding, the three claim checks and the buyer levers.
+- **Payment law** ([`tests/paylaw.test.js`](tests/paylaw.test.js), 21 tests): the payment maths is checked against the Ministry of Finance's own worked example. CRAC on the 1st and payment on the 20th must give 10 days of interest at 10/30 × 1% = 0.33%. The tests also cover the 45-day cap, the 15-day default, monthly compounding, the three claim checks, the buyer levers, and the calendar file (dates, CRLF lines, 75-octet folding, escaping).
 - **Bid rules** ([`tests/bidrules.test.js`](tests/bidrules.test.js), 12 tests): court-case regression tests. Each replays the facts of a real disqualification, so a change that would let a known failure slip through breaks the build.
 
 | Rule | Real case it is tested against | What must happen |

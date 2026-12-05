@@ -171,7 +171,55 @@
     return L;
   }
 
-  const PayLaw = { SOURCES, gemClock, msmedDueDays, msmedInterest, msmedClock, entitlement, buyerLevers };
+  /*
+   * Calendar file (RFC 5545) so the deadlines land in the seller's phone calendar, with a 9 am alert.
+   * UIDs are fixed per contract, so importing again updates the events instead of duplicating them.
+   */
+  const pad = n => String(n).padStart(2, '0');
+  const ymd = d => d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate());
+  const plusDays = (d, n) => { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); x.setDate(x.getDate() + n); return x; };
+  const icsEsc = s => String(s).replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
+  const octets = ch => { const c = ch.codePointAt(0); return c < 0x80 ? 1 : c < 0x800 ? 2 : c < 0x10000 ? 3 : 4; };
+  function fold(line) { // lines over 75 octets continue on the next line after a space
+    const out = []; let cur = '', n = 0;
+    for (const ch of line) {
+      const b = octets(ch);
+      if (n + b > (out.length ? 74 : 75)) { out.push(cur); cur = ''; n = 0; }
+      cur += ch; n += b;
+    }
+    out.push(cur);
+    return out.join('\r\n ');
+  }
+
+  function paymentEvents(input) {
+    const acc = input.acceptedOn, ref = input.contract || 'contract';
+    const due = msmedDueDays(input.agreedDays);
+    const g = plusDays(acc, 9);
+    return [
+      { uid: `gemready-${ref}-gem-due`, date: g, title: `GeM: payment due today for ${ref} (10-day rule)`,
+        note: 'The buyer must pay within 10 days of CRAC (Ministry of Finance OM F.6/18/2019-PPD, 3 Jul 2020). Nothing to do yet.' },
+      { uid: `gemready-${ref}-gem-late`, date: plusDays(g, 1), title: `If unpaid: remind the buyer or raise a GeM incident (${ref})`,
+        note: 'Send the polite reminder from GeM-Ready, or raise a "Delay in payment post CRAC generation" incident on GeM. You send it; GeM-Ready never contacts the buyer.' },
+      { uid: `gemready-${ref}-msmed`, date: plusDays(acc, due + 1), title: `If unpaid: MSMED interest has started (${ref})`,
+        note: `Compound interest at 3 x RBI Bank Rate runs from today (MSMED Act s.16; limit ${due} days). Check your claim in GeM-Ready, then file on samadhaan.msme.gov.in yourself.` }
+    ];
+  }
+
+  function ics(events, stamp) {
+    const t = stamp || new Date(0);
+    const dtstamp = t.getUTCFullYear() + pad(t.getUTCMonth() + 1) + pad(t.getUTCDate()) + 'T' + pad(t.getUTCHours()) + pad(t.getUTCMinutes()) + pad(t.getUTCSeconds()) + 'Z';
+    const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//GeM-Ready//Payment guard//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH'];
+    for (const e of events) {
+      lines.push('BEGIN:VEVENT', 'UID:' + e.uid + '@gem-ready', 'DTSTAMP:' + dtstamp,
+        'DTSTART;VALUE=DATE:' + ymd(e.date), 'DTEND;VALUE=DATE:' + ymd(plusDays(e.date, 1)),
+        'SUMMARY:' + icsEsc(e.title), 'DESCRIPTION:' + icsEsc(e.note),
+        'BEGIN:VALARM', 'ACTION:DISPLAY', 'TRIGGER:PT9H', 'DESCRIPTION:' + icsEsc(e.title), 'END:VALARM', 'END:VEVENT');
+    }
+    lines.push('END:VCALENDAR');
+    return lines.map(fold).join('\r\n') + '\r\n';
+  }
+
+  const PayLaw = { SOURCES, gemClock, msmedDueDays, msmedInterest, msmedClock, entitlement, buyerLevers, paymentEvents, ics };
   if (typeof module === 'object' && module.exports) module.exports = PayLaw;
   else root.PayLaw = PayLaw;
 })(typeof self !== 'undefined' ? self : this);
